@@ -114,7 +114,12 @@ svg { width: 1.4em; height: 1.4em; fill: currentColor; display: block; }
    ~1.6rem and it wrapped on phones, 2026-12-06). One line, always. */
 .brand-sub {
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    font-size: clamp(0.7rem, 0.6rem + 0.45vw, 0.95rem);
+    /* 15% taller than the earlier size, and pulled up by the same amount so
+       the title block keeps its height (Ryan, 2026-12-06). The width is still
+       matched to the title by fitBrandSub(), which compresses it more. */
+    --sub-base: clamp(0.7rem, 0.6rem + 0.45vw, 0.95rem);
+    font-size: calc(var(--sub-base) * 1.15);
+    margin-top: calc(var(--sub-base) * -0.15);
     font-weight: 500; color: var(--accent-2); letter-spacing: 0.12em; text-transform: uppercase;
     /* Stretched to the title's width by fitBrandSub() (digeratist.js). */
     white-space: nowrap; width: max-content; align-self: flex-start;

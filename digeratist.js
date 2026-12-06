@@ -329,7 +329,11 @@ const UI = (() => {
                 </li>`);
         }
         $('songList').innerHTML = rows.join('') || `<li class="empty">${esc(I18n.t('list.noMatch'))}</li>`;
-        $('libCount').textContent = I18n.t('list.count', { n: inRotation, total: all.length });
+        // The total leaves out the other half of each explicit/clean pair: only
+        // one of the two can ever play, so with everything in play it reads
+        // "270 of 270", not "of 271" (Ryan, 2026-12-06).
+        const total = all.filter((s) => Queue.explicitOk(s, hideExplicit)).length;
+        $('libCount').textContent = I18n.t('list.count', { n: inRotation, total });
         $('openLibraryCount').textContent = `(${inRotation})`;
         renderStatus();
     }

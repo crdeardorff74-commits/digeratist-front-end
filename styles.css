@@ -386,7 +386,8 @@ select option { background: var(--panel-strong); }
 .keys-hint { font-size: 0.78em; }
 .version { font-size: 0.72em; text-align: center; }
 .share-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
-.share-grid .pill { justify-content: center; padding: 0.7em; }
+.share-grid .pill { justify-content: center; padding: 0.7em; gap: 0.55em; }
+.share-grid svg { width: 1.15em; height: 1.15em; flex: none; }
 .share-native { grid-column: 1 / -1; background: linear-gradient(135deg, var(--accent), #b44dff); border: none; }
 
 .toast {

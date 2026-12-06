@@ -118,7 +118,16 @@ svg { width: 1.4em; height: 1.4em; fill: currentColor; display: block; }
     font-weight: 500; color: var(--accent-2); letter-spacing: 0.12em; text-transform: uppercase;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.top-actions { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; justify-content: flex-end; }
+.top-actions { display: flex; align-items: center; gap: 0.4rem; justify-content: flex-end; flex: none; }
+/* Suno sits under "Install app" while that button shows (Ryan, 2026-12-06);
+   once the app is installed (button hidden) it is back in the row. */
+.action-stack { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; }
+.icon-group { display: flex; align-items: center; gap: 0.4rem; }
+/* Phones: with Install showing, Share stacks over Settings too, a 2x2 block
+   that leaves the title its full width. */
+@media (max-width: 30rem) {
+    .top-actions:has(#installBtn:not([hidden])) .icon-group { flex-direction: column; gap: 0.15rem; }
+}
 
 .pill {
     display: inline-flex; align-items: center; gap: 0.4em;

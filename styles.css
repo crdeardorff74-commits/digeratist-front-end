@@ -432,7 +432,7 @@ select option { background: var(--panel-strong); }
 .toast { animation-name: fade; }
 
 /* ── Desktop: side by side ─────────────────────────────────────── */
-@media (min-width: 56rem) {
+@media (min-width: 56rem) and (min-height: 32.01rem) {
     body { height: 100dvh; overflow: hidden; }
     .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
     .now { justify-content: center; }
@@ -440,7 +440,7 @@ select option { background: var(--panel-strong); }
 }
 
 /* ── Phone / narrow: the library is a bottom sheet ─────────────── */
-@media (max-width: 55.99rem) {
+@media (max-width: 55.99rem), (max-height: 32rem) {
     /* One screen, no page scroll: top bar, then the main area takes exactly
        what's left above the gap and the footer links (Ryan, 2026-12-06: the
        panel reached the screen's bottom edge and the footer was off screen). */
@@ -466,7 +466,7 @@ select option { background: var(--panel-strong); }
 /* "safe": when the panel is shorter than its content, centring used to push
    the cover up out of sight under the top bar (Ryan's landscape phone,
    2026-12-06). Safe centring falls back to top-aligned instead. */
-@media (max-width: 55.99rem) {
+@media (max-width: 55.99rem), (max-height: 32rem) {
     .now { justify-content: safe center; }
     /* The cover takes whatever height the rest of the panel leaves (square,
        up to 22rem and the panel's width). A fixed allowance (v0.17) guessed
@@ -482,7 +482,7 @@ select option { background: var(--panel-strong); }
 }
 
 /* ── Phone held sideways: cover on the left, everything else beside it ── */
-@media (max-width: 55.99rem) and (orientation: landscape) and (max-height: 32rem) {
+@media (orientation: landscape) and (max-height: 32rem) {
     .topbar { padding-block: 0.4rem; }
     .now {
         min-height: 0;
@@ -514,8 +514,15 @@ select option { background: var(--panel-strong); }
     .status:empty { min-height: 0; }
     /* The Playlists button stays on screen, right under the controls. */
     .library-toggle { margin-top: 0; padding: 0.35em 1em; font-size: 0.85em; }
-    .library { height: 92dvh; }
+    /* Sideways, the song sheet is the whole screen (Ryan, 2026-12-06): a
+       short screen has no room to spare for a peek of the player above it. */
+    .library { height: 100dvh; border-radius: 0; padding-top: calc(0.9rem + env(safe-area-inset-top)); }
+    .sheet-grip { display: none; }
 }
+/* Wide phones held sideways (Pixel Pro, ~60rem wide) used to get the desktop
+   side-by-side layout, which needs height: the songs showed and the player's
+   controls were cut off. A short screen now always gets the phone layout,
+   whatever its width (the queries above test max-height too). */
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }

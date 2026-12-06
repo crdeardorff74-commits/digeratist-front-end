@@ -130,9 +130,12 @@ const UI = (() => {
         $('npTitle').textContent = song.label;
         const bits = [];
         if (song.created) bits.push(esc(fmtDate(song.created)));
-        const games = (song.games || []).map((g) => gameLink(g));
-        if (games.length) bits.push(games.join(' · '));
         const pls = (song.playlists || []).map((id) => Catalog.playlistName(id)).filter(Boolean);
+        // A game already named in a playlist ("TANTЯO Gameplay") isn't listed
+        // again on its own (Ryan, 2026-12-06); the playlist name links to it.
+        const named = (slug) => GAMES[slug] && pls.some((n) => new RegExp(GAMES[slug].match, 'i').test(n));
+        const games = (song.games || []).filter((g) => !named(g)).map((g) => gameLink(g));
+        if (games.length) bits.push(games.join(' · '));
         if (pls.length) bits.push(linkifyGames(esc(pls.join(' · '))));
         let badges = '';
         if (song.explicit) badges += `<span class="tag">${esc(I18n.t('song.explicit'))}</span>`;

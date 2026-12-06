@@ -155,8 +155,17 @@ svg { width: 1.4em; height: 1.4em; fill: currentColor; display: block; }
 }
 .icon-btn:hover { background: rgba(255, 255, 255, 0.1); }
 .icon-btn:active { transform: scale(0.92); }
-.icon-btn.toggle { color: var(--muted); }
-.icon-btn.toggle.on { color: var(--accent-2); }
+/* Shuffle / repeat. A colour change alone read as "no change" to Ryan
+   (2026-12-06), so "on" also gets a tinted disc and a dot under the icon,
+   and "off" is clearly dimmer. */
+.icon-btn.toggle { color: rgba(241, 240, 255, 0.38); }
+.icon-btn.toggle.on { color: var(--accent-2); background: rgba(61, 224, 255, 0.13); }
+.icon-btn.toggle.on:hover { background: rgba(61, 224, 255, 0.22); }
+.icon-btn.toggle.on::after {
+    content: ''; position: absolute; left: 50%; bottom: 0.2rem;
+    width: 0.3rem; height: 0.3rem; margin-left: -0.15rem;
+    border-radius: 50%; background: currentColor;
+}
 .repeat-one {
     position: absolute; right: 0.3rem; bottom: 0.3rem;
     font-size: 0.6rem; font-weight: 800;

@@ -13,7 +13,7 @@ const Settings = (() => {
     const DEFAULTS = {
         mode: DEFAULT_MODE,            // listening mode: 1 / 2 / 3 stars
         soundtrack: 'all',             // 'all' or a game slug (GAMES in config.js)
-        shuffle: true,
+        shuffle: false,                // off for a new listener: newest first, in order (Ryan, 2026-12-06)
         repeat: 'all',                 // 'off' | 'all' | 'one'
         volume: 1,
         muted: false,

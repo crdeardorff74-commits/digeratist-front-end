@@ -6,8 +6,12 @@
  *   1. repeat-one replays the current song when it ends;
  *   2. the NEW-SONG QUEUE: songs that arrived after the listener last played
  *      anything, oldest first, ahead of everything else (Queue.newSince);
- *   3. shuffle on  → weighted random, newer songs more likely (Queue.pickShuffle);
- *      shuffle off → the next song in rotation in library order.
+ *   3. after detours (new songs, a shared link) or on a fresh start: the
+ *      saved spot — the song left part-way resumes, else the order goes on
+ *      from the song after it;
+ *   4. shuffle on  → weighted random, newer songs more likely (Queue.pickShuffle);
+ *      shuffle off (the default) → the next song in rotation in library
+ *      order, newest first.
  * Selection rules live in queue.js; this file only applies them.
  */
 const Player = (() => {
@@ -29,6 +33,7 @@ const Player = (() => {
     let consecutiveErrors = 0;
     let lastSavedPos = 0;
     let stopped = false;          // reached the end with nothing left to play
+    let currentIsDetour = false;  // current is a new-queue / shared-link song (see load)
     // "Last played" as it stood when this session began. The new-song queue
     // compares against this, not the live value: lastPlayedAt moves on with
     // every play, and a catalogue refresh that lands after the first tap
@@ -90,8 +95,15 @@ const Player = (() => {
     }
 
     // ── Loading / playing ──────────────────────────────────────────
-    function load(song, startAt) {
+    /**
+     * detour = a song played outside the listener's place in the order: a
+     * waiting new song, or a shared link's song. A detour never moves the
+     * saved spot (lastSong / lastPosition), so once the detours are done
+     * playback resumes where the listener left off (Ryan, 2026-12-06).
+     */
+    function load(song, startAt, detour) {
         current = song;
+        currentIsDetour = !!detour;
         playedThisSession.add(song.key);
         stopped = false;
         playedSeconds = 0; lastTick = null; listenSent = false;
@@ -100,14 +112,16 @@ const Player = (() => {
             const seekOnce = () => { audio.removeEventListener('loadedmetadata', seekOnce); try { audio.currentTime = startAt; } catch (e) {} };
             audio.addEventListener('loadedmetadata', seekOnce);
         }
-        Settings.write('lastSong', song.key);
-        Settings.write('lastPosition', startAt || 0);
+        if (!detour) {
+            Settings.write('lastSong', song.key);
+            Settings.write('lastPosition', startAt || 0);
+        }
         updateMediaSession();
         emit(songListeners, song);
     }
 
     /** Cue without playing (startup: browsers block audio before a tap). */
-    function cue(song, startAt) { if (song) load(song, startAt || 0); }
+    function cue(song, startAt, detour) { if (song) load(song, startAt || 0, detour); }
 
     /**
      * Startup: cue the first waiting new song if there is one (it plays
@@ -120,9 +134,9 @@ const Player = (() => {
         // filters (the listener asked for it by name). Browsers block autoplay,
         // so it waits on Play like any first song.
         const shared = Catalog.get(Tracking.sharedSong());
-        if (shared) { cue(shared, 0); return; }
+        if (shared) { cue(shared, 0, true); return; }
         const fresh = nextFromNewQueue();
-        if (fresh) { cue(fresh, 0); return; }
+        if (fresh) { cue(fresh, 0, true); return; }
         const last = Catalog.get(Settings.read('lastSong'));
         if (last && Ratings.get(last.key) > 0) cue(last, Settings.read('lastPosition'));
     }
@@ -151,30 +165,45 @@ const Player = (() => {
         if (auto && current && Settings.read('repeat') === 'one') {
             audio.currentTime = 0; play(); return;
         }
-        const song = pickNext(auto);
-        if (!song) {
+        const pick = pickNext(auto);
+        if (!pick) {
             stopped = true;
             audio.pause();
             emit(stateListeners);
             return;
         }
         if (current) pushHistory(current.key);
-        load(song, 0);
+        load(pick.song, pick.startAt || 0, pick.detour);
         play();
     }
 
+    /** → { song, startAt?, detour? } or null. */
     function pickNext(auto) {
         const fromNew = nextFromNewQueue();
-        if (fromNew) return fromNew;
-        const key = current ? current.key : null;
+        if (fromNew) return { song: fromNew, detour: true };
+        let key = current ? current.key : null;
+        // Coming back from detours (or from nothing): continue from the saved
+        // spot. A song left part-way resumes where it stopped; otherwise the
+        // order carries on from the song after it.
+        if (!current || currentIsDetour) {
+            const spot = Catalog.get(Settings.read('lastSong'));
+            if (spot) {
+                const at = Settings.read('lastPosition');
+                if (at > 0 && isEligible(spot) && (!current || spot.key !== current.key)) return { song: spot, startAt: at };
+                if (!Settings.read('shuffle')) key = spot.key;
+            }
+        }
         if (Settings.read('shuffle')) {
             const pick = Queue.pickShuffle(pool(), key, playedThisSession, Date.now());
             if (!pick) return null;
             if (pick.newCycle) { playedThisSession.clear(); if (key) playedThisSession.add(key); }
-            return pick.song;
+            return { song: pick.song };
         }
-        // In order: wrap at the end unless repeat is off and the song simply ended.
-        return Queue.pickNextInOrder(ordered(), isEligible, key, !(auto && Settings.read('repeat') === 'off'));
+        // In order (the list's order: newest first unless the listener
+        // re-sorted it): wrap at the end unless repeat is off and the song
+        // simply ended.
+        const song = Queue.pickNextInOrder(ordered(), isEligible, key, !(auto && Settings.read('repeat') === 'off'));
+        return song ? { song } : null;
     }
 
     function prev() {
@@ -216,7 +245,12 @@ const Player = (() => {
         emit(stateListeners);
     });
     audio.addEventListener('pause', () => { lastTick = null; savePosition(true); emit(stateListeners); });
-    audio.addEventListener('ended', () => { countListen(true); next(true); });
+    audio.addEventListener('ended', () => {
+        countListen(true);
+        // Finished: the spot is this song done, so a reopen carries on after it.
+        if (current && !currentIsDetour) Settings.write('lastPosition', 0);
+        next(true);
+    });
     audio.addEventListener('playing', () => { consecutiveErrors = 0; });
     audio.addEventListener('error', () => {
         if (!current || !audio.src) return;
@@ -248,6 +282,7 @@ const Player = (() => {
     }
 
     function savePosition(force) {
+        if (!current || currentIsDetour) return;   // a detour never moves the saved spot
         const t = audio.currentTime || 0;
         if (force || Math.abs(t - lastSavedPos) >= 5) {
             lastSavedPos = t;

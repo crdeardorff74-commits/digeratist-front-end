@@ -506,8 +506,10 @@ select option { background: var(--panel-strong); }
     .now { justify-content: center; }
     .library {
         position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
-        height: 88dvh;
-        border-radius: var(--radius) var(--radius) 0 0;
+        /* The whole screen, upright or sideways (Ryan, 2026-12-06). */
+        height: 100dvh;
+        border-radius: 0;
+        padding-top: calc(0.9rem + env(safe-area-inset-top));
         background: var(--panel-strong);
         padding-bottom: calc(1rem + env(safe-area-inset-bottom));
         transform: translateY(105%);
@@ -516,7 +518,10 @@ select option { background: var(--panel-strong); }
     }
     .library.open { transform: translateY(0); visibility: visible; transition: transform 0.35s var(--ease), visibility 0s; }
     body.sheet-open { overflow: hidden; }
-    .sheet-grip { display: block; width: 3rem; height: 0.3rem; margin: -0.2rem auto 0; border-radius: 999em; background: rgba(255, 255, 255, 0.3); }
+    /* Full screen: playlists and songs share the height, each scrolling in
+       its own box, so the sheet itself shouldn't need a scrollbar. */
+    .cat-list { max-height: min(16rem, 25dvh); }
+    .song-list { min-height: min(7rem, 12dvh); }
     .pill.suno span { display: none; }
     .pill.suno { padding: 0.55em; }
 }
@@ -571,10 +576,6 @@ select option { background: var(--panel-strong); }
     .status:empty { min-height: 0; }
     /* The Playlists button stays on screen, right under the controls. */
     .library-toggle { margin-top: 0; padding: 0.35em 1em; font-size: 0.85em; }
-    /* Sideways, the song sheet is the whole screen (Ryan, 2026-12-06): a
-       short screen has no room to spare for a peek of the player above it. */
-    .library { height: 100dvh; border-radius: 0; padding-top: calc(0.9rem + env(safe-area-inset-top)); }
-    .sheet-grip { display: none; }
 }
 /* Wide phones held sideways (Pixel Pro, ~60rem wide) used to get the desktop
    side-by-side layout, which needs height: the songs showed and the player's

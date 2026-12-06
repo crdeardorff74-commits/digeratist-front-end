@@ -1,2 +1,5 @@
 /sw.js
   Cache-Control: max-age=0, must-revalidate
+
+/fonts/*
+  Access-Control-Allow-Origin: *

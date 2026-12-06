@@ -467,6 +467,11 @@ select option { background: var(--panel-strong); }
    2026-12-06). Safe centring falls back to top-aligned instead. */
 @media (max-width: 55.99rem) {
     .now { justify-content: safe center; }
+    /* The whole player, with the gap and footer under it, fits one phone
+       screen: the cover gives up whatever height the rest needs (~34rem of
+       top bar, text, controls, button, gap and footer). Ryan, 2026-12-06:
+       the panel ran to the screen's bottom edge with no space below. */
+    .cover-wrap { width: min(100%, 22rem, max(10rem, calc(100dvh - 34rem))); }
 }
 
 /* ── Phone held sideways: cover on the left, everything else beside it ── */

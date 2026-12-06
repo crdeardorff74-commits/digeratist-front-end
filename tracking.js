@@ -28,6 +28,14 @@ const Tracking = (() => {
     function decideEnabled() {
         const host = location.hostname;
         if (location.protocol === 'file:' || host === 'localhost' || host === '127.0.0.1' || host === '[::1]') return false;
+        // Automated browsers (Netlify's deploy screenshots, Puppeteer/Playwright/
+        // Selenium) set this even when their user-agent passes for plain Chrome,
+        // which the API's bot filter can't catch. Each one arrives with empty
+        // storage, so it would count as a new visitor every time.
+        if (navigator.webdriver) return false;
+        // Netlify's per-deploy addresses (<id>--digeratist.netlify.app) are
+        // each a separate origin with separate storage: a fresh id per deploy.
+        if (host.includes('--')) return false;
         const params = new URLSearchParams(location.search);
         const flag = params.get('track');
         try {

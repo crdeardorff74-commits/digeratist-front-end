@@ -116,7 +116,8 @@ svg { width: 1.4em; height: 1.4em; fill: currentColor; display: block; }
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     font-size: clamp(0.7rem, 0.6rem + 0.45vw, 0.95rem);
     font-weight: 500; color: var(--accent-2); letter-spacing: 0.12em; text-transform: uppercase;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    /* Stretched to the title's width by fitBrandSub() (digeratist.js). */
+    white-space: nowrap; width: max-content; align-self: flex-start;
 }
 .top-actions { display: flex; align-items: center; gap: 0.4rem; justify-content: flex-end; flex: none; }
 /* Suno sits under "Install app" while that button shows (Ryan, 2026-12-06);
@@ -225,7 +226,14 @@ svg { width: 1.4em; height: 1.4em; fill: currentColor; display: block; }
 .np-meta { width: 100%; }
 .np-title { font-size: clamp(1.25rem, 1rem + 1.2vw, 1.75rem); font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
 .np-sub { color: var(--muted); font-size: 0.88em; margin-top: 0.35rem; line-height: 1.5; }
-.suno-song { font-size: 0.95em; }
+.song-links { font-size: 0.95em; }
+.song-links .sep { color: var(--muted); }
+/* "Share" under the song title: a button that looks like the links beside it. */
+.link-btn {
+    color: var(--accent-2); text-decoration: underline; text-underline-offset: 0.15em;
+    font: inherit; padding: 0; background: none; border: none; cursor: pointer;
+}
+.link-btn:hover { color: var(--text); }
 .tag {
     display: inline-block; font-size: 0.7em; font-weight: 700;
     padding: 0.05em 0.45em; border-radius: 0.3em;
@@ -247,6 +255,9 @@ svg { width: 1.4em; height: 1.4em; fill: currentColor; display: block; }
 .r-never.on { color: var(--danger); }
 .rating-lg .r-btn { font-size: 2rem; }
 .rating-sm .r-btn { font-size: 1.05rem; }
+/* The ⊘ glyph reads bigger than a star at the same size (Ryan, 2026-12-06). */
+.rating-lg .r-never { font-size: 1.6rem; }
+.rating-sm .r-never { font-size: 0.85rem; }
 
 .progress { display: flex; align-items: center; gap: 0.6rem; width: 100%; max-width: 30rem; }
 .time { font-variant-numeric: tabular-nums; font-size: 0.8em; color: var(--muted); min-width: 2.8em; }

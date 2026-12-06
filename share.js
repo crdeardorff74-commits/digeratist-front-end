@@ -2,15 +2,22 @@
  * Share — the share popup's per-platform buttons, same pattern as the games.
  *
  * Every link carries ?via=<platform> so arrivals through it can be counted
- * (tracking.js reads and strips it). The platform list must stay in step
+ * (tracking.js reads and strips it). Opened from a song's "Share" link, the
+ * sheet shares that song instead: ?song=<key> opens the app on it.
+ * The platform list must stay in step
  * with SHARE_PLATFORMS in official-intelligence-api/digeratist.py, which
  * drops anything else.
  */
 const Share = (() => {
     const SHARE_PLATFORMS = ['twitter', 'facebook', 'reddit', 'whatsapp', 'telegram', 'copylink', 'native'];
 
-    function url(platform) { return AppConfig.SHARE_URL + '?via=' + encodeURIComponent(platform); }
-    function text() { return I18n.t('share.text'); }
+    let song = null;   // set while sharing one song; null = the whole app
+
+    function url(platform) {
+        return AppConfig.SHARE_URL + '?' + (song ? 'song=' + encodeURIComponent(song.key) + '&' : '') +
+            'via=' + encodeURIComponent(platform);
+    }
+    function text() { return song ? I18n.t('share.songText', { title: song.label }) : I18n.t('share.text'); }
 
     const BUILDERS = {
         twitter:  (u, t) => 'https://x.com/intent/tweet?text=' + encodeURIComponent(t) + '&url=' + encodeURIComponent(u),
@@ -38,7 +45,7 @@ const Share = (() => {
 
     function handle(platform, btn) {
         if (!SHARE_PLATFORMS.includes(platform)) return;
-        Tracking.share(platform);
+        Tracking.share(platform, song ? song.key : null);
         const u = url(platform);
         if (platform === 'native') {
             navigator.share({ title: PROJECT_NAME, text: text(), url: u }).catch(() => {});
@@ -64,5 +71,12 @@ const Share = (() => {
         if (navigator.share) document.querySelector('.share-native').hidden = false;
     }
 
-    return { init, open: () => UI.openOverlay('shareOverlay') };
+    function show(s) {
+        song = s || null;
+        document.getElementById('shareTitle').textContent =
+            song ? I18n.t('share.songTitle', { title: song.label }) : I18n.t('share.title');
+        UI.openOverlay('shareOverlay');
+    }
+
+    return { init, open: () => show(null), openSong: (s) => show(s) };
 })();

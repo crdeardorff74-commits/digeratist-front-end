@@ -16,6 +16,7 @@ const Tracking = (() => {
 
     let on = false;
     let listenerId = null;
+    let sharedSong = null;   // ?song=<key>: arrived on a shared song link
 
     function uuid() {
         if (crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -91,15 +92,18 @@ const Tracking = (() => {
         // ?via=<platform> marks an arrival through a shared link. Read it,
         // then strip it (and ?track) from the address bar so a bookmark or
         // a re-share doesn't re-attribute later visits.
+        // ?song=<key> (a shared song link) is read and stripped the same way;
+        // the player opens on that song (sharedSong()).
         const params = new URLSearchParams(location.search);
         const via = params.get('via');
-        if (params.has('via') || params.has('track')) {
-            params.delete('via'); params.delete('track');
+        sharedSong = params.get('song') || null;
+        if (params.has('via') || params.has('track') || params.has('song')) {
+            params.delete('via'); params.delete('track'); params.delete('song');
             const q = params.toString();
             try { history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash); } catch (e) {}
         }
         post('/api/digeratist/visit', {
-            via: via || null, device: device(), installed: installed(),
+            via: via || null, song: sharedSong, device: device(), installed: installed(),
             language: (typeof I18n !== 'undefined') ? I18n.getLanguage() : null,
         });
     }
@@ -108,7 +112,8 @@ const Tracking = (() => {
         init, post,
         enabled: () => on,
         listen: (songKey) => post('/api/digeratist/listen', { song: songKey }),
-        share: (platform) => post('/api/digeratist/event', { kind: 'share', detail: platform }),
+        share: (platform, songKey) => post('/api/digeratist/event', { kind: 'share', detail: platform, song: songKey || null }),
+        sharedSong: () => sharedSong,
         suno: (which) => post('/api/digeratist/event', { kind: 'suno', detail: which }),
         game: (slug) => post('/api/digeratist/event', { kind: 'game', detail: slug }),
     };

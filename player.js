@@ -116,6 +116,11 @@ const Player = (() => {
      */
     function cueStartup() {
         if (current) return;
+        // Opened from a shared song link: that song, whatever its rating or
+        // filters (the listener asked for it by name). Browsers block autoplay,
+        // so it waits on Play like any first song.
+        const shared = Catalog.get(Tracking.sharedSong());
+        if (shared) { cue(shared, 0); return; }
         const fresh = nextFromNewQueue();
         if (fresh) { cue(fresh, 0); return; }
         const last = Catalog.get(Settings.read('lastSong'));

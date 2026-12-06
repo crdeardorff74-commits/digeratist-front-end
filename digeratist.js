@@ -172,20 +172,38 @@ const UI = (() => {
         $('npRatingHint').textContent = hint;
     }
 
+    /** The line under the song's details: "Open on Suno | Share". */
     function updateMediaLinks(song) {
-        const existing = document.getElementById('sunoSongLink');
+        const existing = document.getElementById('songLinks');
         if (existing) existing.remove();
-        if (!song || !song.suno) return;
-        const a = document.createElement('a');
-        a.id = 'sunoSongLink';
-        a.className = 'suno-song';
-        a.href = AppConfig.SUNO_SONG_URL + encodeURIComponent(song.suno);
-        a.target = '_blank';
-        a.rel = 'noopener';
-        a.textContent = I18n.t('btn.sunoSong');
-        a.addEventListener('click', () => Tracking.suno('song'));
+        if (!song) return;
+        const line = document.createElement('span');
+        line.id = 'songLinks';
+        line.className = 'song-links';
+        if (song.suno) {
+            const a = document.createElement('a');
+            a.className = 'suno-song';
+            a.href = AppConfig.SUNO_SONG_URL + encodeURIComponent(song.suno);
+            a.target = '_blank';
+            a.rel = 'noopener';
+            a.textContent = I18n.t('btn.sunoSong');
+            a.addEventListener('click', () => Tracking.suno('song'));
+            line.appendChild(a);
+            const sep = document.createElement('span');
+            sep.className = 'sep';
+            sep.textContent = ' | ';
+            sep.setAttribute('aria-hidden', 'true');
+            line.appendChild(sep);
+        }
+        // Shares this song: the link opens the app on it (Share.openSong).
+        const share = document.createElement('button');
+        share.type = 'button';
+        share.className = 'link-btn';
+        share.textContent = I18n.t('song.share');
+        share.addEventListener('click', () => Share.openSong(song));
+        line.appendChild(share);
         $('npSub').appendChild(document.createElement('br'));
-        $('npSub').appendChild(a);
+        $('npSub').appendChild(line);
     }
 
     function renderTransport() {
@@ -355,12 +373,42 @@ const UI = (() => {
 
     function setMode(m) { Settings.write('mode', m); toast(I18n.t('mode.toast', { mode: I18n.t('mode.' + m) })); }
 
+    // ── Title: "THE SOUNDTRACKS" exactly as wide as "DIGERATIST" ────────
+    // Different fonts, and both sizes follow the viewport, so no fixed CSS can
+    // match them. Measure the ink (text minus the trailing letter-spacing)
+    // and stretch the subtitle horizontally only, keeping its height (Ryan,
+    // 2026-12-06). The negative/positive margin makes its layout box match.
+    function inkWidth(el) {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        const box = r.getBoundingClientRect().width;
+        return { box, ink: box - (parseFloat(getComputedStyle(el).letterSpacing) || 0) };
+    }
+    function fitBrandSub() {
+        const main = $('brandMain'), sub = $('brandSub');
+        sub.style.transform = '';
+        sub.style.marginInlineEnd = '';
+        const m = inkWidth(main), s = inkWidth(sub);
+        if (!m.ink || !s.ink) return;
+        const scale = m.ink / s.ink;
+        sub.style.transformOrigin = getComputedStyle(sub).direction === 'rtl' ? 'right center' : 'left center';
+        sub.style.transform = `scaleX(${scale})`;
+        sub.style.marginInlineEnd = `${(scale - 1) * s.box}px`;
+    }
+    let fitQueued = false;
+    function queueFitBrandSub() {
+        if (fitQueued) return;
+        fitQueued = true;
+        requestAnimationFrame(() => { fitQueued = false; fitBrandSub(); });
+    }
+
     // ── Static text ────────────────────────────────────────────────
     function refreshText() {
         document.title = PROJECT_NAME;
         const parts = PROJECT_NAME.split(': ');
         $('brandMain').textContent = parts[0];
         $('brandSub').textContent = parts.slice(1).join(': ');
+        queueFitBrandSub();
         I18n.applyTranslations();
         $('versionLine').textContent = `${PROJECT_NAME} v${PAGE_VERSION}`;
         renderNowPlaying();
@@ -514,6 +562,13 @@ const UI = (() => {
         });
 
         refreshText();
+        // Re-fit the subtitle when the title font arrives and as the viewport
+        // (and so both font sizes) changes.
+        if (document.fonts) {
+            document.fonts.ready.then(queueFitBrandSub);
+            document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', queueFitBrandSub);
+        }
+        window.addEventListener('resize', queueFitBrandSub);
         const hadCache = Catalog.readCache();
         if (hadCache) onCatalog();
         Catalog.refresh()

@@ -136,7 +136,10 @@ const UI = (() => {
         if (pls.length) bits.push(linkifyGames(esc(pls.join(' · '))));
         let badges = '';
         if (song.explicit) badges += `<span class="tag">${esc(I18n.t('song.explicit'))}</span>`;
-        if (song.instrumental) badges += `<span class="tag">${esc(I18n.t('song.instrumental'))}</span>`;
+        // Skip the tag when an "Instrumental" playlist is already named on this
+        // line: two of them read as redundant (Ryan, 2026-12-06).
+        const saysInstrumental = pls.some((name) => /instrumental/i.test(name));
+        if (song.instrumental && !saysInstrumental) badges += `<span class="tag">${esc(I18n.t('song.instrumental'))}</span>`;
         $('npSub').innerHTML = bits.join(' — ') + (badges ? ' ' + badges : '');
         updateMediaLinks(song);
 

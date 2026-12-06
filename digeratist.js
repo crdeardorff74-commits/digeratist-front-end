@@ -101,6 +101,25 @@ const UI = (() => {
             if (a) { e.stopPropagation(); Tracking.game(a.dataset.game); }
         }, true);
     }
+    /**
+     * A label cut short with "…" shows its full text as a tooltip (Ryan,
+     * 2026-12-06). Checked as the pointer arrives, so it follows the real
+     * width after any resize, re-render or language change; a label that
+     * fits gets no tooltip.
+     */
+    const ELLIPSIS_SELECTOR = '.cat-label, .song-title, .segmented button';
+    function initEllipsisTips() {
+        document.addEventListener('pointerover', (e) => {
+            const el = e.target.closest && e.target.closest(ELLIPSIS_SELECTOR);
+            if (!el) return;
+            if (el.scrollWidth > el.clientWidth + 1) {
+                const copy = el.cloneNode(true);
+                copy.querySelectorAll('.tag').forEach((t) => t.remove());   // the "E" badge isn't part of the name
+                el.title = copy.textContent.trim().replace(/\s+/g, ' ');
+            } else el.removeAttribute('title');
+        });
+    }
+
     function initRatingClicks() {
         document.addEventListener('click', (e) => {
             const btn = e.target.closest('.r-btn');
@@ -561,6 +580,7 @@ const UI = (() => {
         Share.init();
         initOverlays();
         initRatingClicks();
+        initEllipsisTips();
         initGameLinkClicks();
         initLibrary();
         initControls();

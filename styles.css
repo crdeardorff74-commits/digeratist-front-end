@@ -410,7 +410,10 @@ input[type="checkbox"] { width: 1.1rem; height: 1.1rem; accent-color: var(--acce
 select option { background: var(--panel-strong); }
 .lib-count { font-size: 0.82em; color: var(--muted); }
 
-.song-list { list-style: none; overflow-y: auto; flex: 1 0 auto; height: 0; min-height: min(16rem, 40dvh); margin: 0 -0.4rem; padding: 0 0.4rem; overscroll-behavior: contain; }
+/* The song list takes the room that's left and shrinks first when Playlists
+   opens; only below about four rows does the whole panel scroll instead
+   (Ryan, 2026-12-06: a 16rem floor put a second scrollbar on the panel). */
+.song-list { list-style: none; overflow-y: auto; flex: 1 0 auto; height: 0; min-height: min(14rem, 24dvh); margin: 0 -0.4rem; padding: 0 0.4rem; overscroll-behavior: contain; }
 .song {
     display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.7rem;
     padding: 0.45rem 0.5rem; border-radius: 0.7rem;

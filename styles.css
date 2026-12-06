@@ -441,7 +441,11 @@ select option { background: var(--panel-strong); }
 
 /* ── Phone / narrow: the library is a bottom sheet ─────────────── */
 @media (max-width: 55.99rem) {
-    .now { min-height: calc(100dvh - 7rem); justify-content: center; }
+    /* The main area fills the screen under the top bar and grows with its
+       content, so the panel never runs over the footer and the gap below it
+       (it did on a tall phone, 2026-12-06). The panel stretches to fill it. */
+    .layout { flex: 1 0 auto; }
+    .now { justify-content: center; }
     .library {
         position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
         height: 88dvh;
@@ -457,6 +461,40 @@ select option { background: var(--panel-strong); }
     .sheet-grip { display: block; width: 3rem; height: 0.3rem; margin: -0.2rem auto 0; border-radius: 999em; background: rgba(255, 255, 255, 0.3); }
     .pill.suno span { display: none; }
     .pill.suno { padding: 0.55em; }
+}
+/* "safe": when the panel is shorter than its content, centring used to push
+   the cover up out of sight under the top bar (Ryan's landscape phone,
+   2026-12-06). Safe centring falls back to top-aligned instead. */
+@media (max-width: 55.99rem) {
+    .now { justify-content: safe center; }
+}
+
+/* ── Phone held sideways: cover on the left, everything else beside it ── */
+@media (max-width: 55.99rem) and (orientation: landscape) and (max-height: 32rem) {
+    .topbar { padding-block: 0.4rem; }
+    .now {
+        min-height: 0;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-content: center; justify-items: center; align-items: center;
+        column-gap: clamp(1rem, 3vw, 2rem); row-gap: 0.45rem;
+        padding: 0.75rem clamp(0.75rem, 2.5vw, 1.25rem);
+    }
+    /* Square, as tall as the space under the top bar allows. */
+    .cover-wrap {
+        grid-column: 1; grid-row: 1 / span 6;
+        width: max(8rem, min(42vw, calc(100dvh - 8.5rem)));
+    }
+    .now > :not(.cover-wrap) { grid-column: 2; }
+    .np-sub { margin-top: 0.2rem; line-height: 1.4; }
+    .rating-lg .r-btn { font-size: 1.6rem; }
+    .rating-lg .r-never { font-size: 1.3rem; }
+    .play-btn { width: 3.4rem; height: 3.4rem; }
+    .play-btn svg { width: 1.7rem; height: 1.7rem; }
+    .status:empty { min-height: 0; }
+    /* The Playlists button stays on screen, right under the controls. */
+    .library-toggle { margin-top: 0; padding: 0.5em 1.2em; }
+    .library { height: 92dvh; }
 }
 
 @media (prefers-reduced-motion: reduce) {

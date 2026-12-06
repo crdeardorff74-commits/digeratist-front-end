@@ -108,7 +108,14 @@ svg { width: 1.4em; height: 1.4em; fill: currentColor; display: block; }
        glyphs (the system-font fallback has a descending "g"). */
     line-height: 1.1; padding-bottom: 0.05em;
 }
-.brand-sub { font-size: 0.8em; font-weight: 500; color: var(--accent-2); letter-spacing: 0.12em; text-transform: uppercase; }
+/* Sized from the root, not as 0.8em of the <h1> it sits in (that made it
+   ~1.6rem and it wrapped on phones, 2026-12-06). One line, always. */
+.brand-sub {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: clamp(0.7rem, 0.6rem + 0.45vw, 0.95rem);
+    font-weight: 500; color: var(--accent-2); letter-spacing: 0.12em; text-transform: uppercase;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 .top-actions { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; justify-content: flex-end; }
 
 .pill {
@@ -270,6 +277,10 @@ input[type="range"]::-moz-range-thumb {
     gap: 0.75rem;
     padding: clamp(0.9rem, 2.5vw, 1.25rem);
     min-height: 0;
+    /* Only the song list used to scroll, so opening Playlists on a phone
+       squeezed it to nothing and the sheet couldn't move (2026-12-06). Now the
+       panel scrolls as a whole once the song list hits its minimum height. */
+    overflow-y: auto; overscroll-behavior: contain;
 }
 .lib-head { display: flex; align-items: center; justify-content: space-between; }
 .lib-head h2 { font-size: 1.2em; font-weight: 800; }
@@ -296,7 +307,10 @@ input[type="range"]::-moz-range-thumb {
 
 .cat-block summary { cursor: pointer; font-weight: 700; padding: 0.2rem 0; }
 .cat-actions { display: flex; gap: 0.4rem; margin: 0.5rem 0; }
-.cat-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); gap: 0.25rem 0.75rem; }
+.cat-list {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); gap: 0.25rem 0.75rem;
+    max-height: min(16rem, 34dvh); overflow-y: auto; overscroll-behavior: contain;
+}
 .cat { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0; cursor: pointer; font-size: 0.92em; }
 /* "Name (count)": the count sits right after its own name, never out at the
    cell's edge where it read as the next checkbox's (Ryan, 2026-12-06). A long
@@ -315,7 +329,7 @@ input[type="checkbox"] { width: 1.1rem; height: 1.1rem; accent-color: var(--acce
 select option { background: var(--panel-strong); }
 .lib-count { font-size: 0.82em; color: var(--muted); }
 
-.song-list { list-style: none; overflow-y: auto; flex: 1; min-height: 0; margin: 0 -0.4rem; padding: 0 0.4rem; overscroll-behavior: contain; }
+.song-list { list-style: none; overflow-y: auto; flex: 1 0 auto; height: 0; min-height: min(16rem, 40dvh); margin: 0 -0.4rem; padding: 0 0.4rem; overscroll-behavior: contain; }
 .song {
     display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.7rem;
     padding: 0.45rem 0.5rem; border-radius: 0.7rem;

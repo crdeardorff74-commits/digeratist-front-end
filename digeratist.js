@@ -246,7 +246,9 @@ const UI = (() => {
 
     function renderCategories() {
         const excluded = new Set(Settings.readJson('excludedPlaylists'));
-        const songs = Catalog.all();
+        // Counted the way the list shows them: one song per explicit/clean pair.
+        const hideExplicit = Settings.read('hideExplicit');
+        const songs = Catalog.all().filter((s) => Queue.explicitOk(s, hideExplicit));
         const cats = Catalog.playlists().map((p) => ({ id: p.id, name: p.name,
             count: songs.filter((s) => (s.playlists || []).includes(p.id)).length }));
         const loose = songs.filter((s) => !(s.playlists || []).length).length;
@@ -277,10 +279,11 @@ const UI = (() => {
         for (const s of all) {
             const eligible = Player.isEligible(s);
             if (eligible) inRotation++;
-            // The list shows what the playlist / explicit filters let through,
+            // The list shows what the playlist / explicit filters let through
+            // (the explicit setting shows one song of each explicit/clean pair),
             // including songs the listening mode leaves out (dimmed), so they
             // can still be found and re-rated.
-            if (!Queue.inTickedPlaylist(s, excluded) || (hideExplicit && s.explicit) || !Queue.inSoundtrack(s, soundtrack)) continue;
+            if (!Queue.inTickedPlaylist(s, excluded) || !Queue.explicitOk(s, hideExplicit) || !Queue.inSoundtrack(s, soundtrack)) continue;
             if (term && !s.label.toLowerCase().includes(term)) continue;
             const isCur = current && current.key === s.key;
             const thumb = s.cover

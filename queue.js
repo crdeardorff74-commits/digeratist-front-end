@@ -7,6 +7,7 @@
  * digeratist/tests/ can load it in a Node vm and check the rules directly.
  *
  * Song shape (from catalog.js): { key, label, created (ISO), explicit,
+ * cleanOf (the explicit original's key, on a clean version; else null),
  * playlists: [id, ...], ... }.
  */
 const Queue = (() => {
@@ -24,9 +25,18 @@ const Queue = (() => {
     function inRotation(song, opts) {
         const rating = opts.ratingOf(song.key);
         if (rating <= 0 || rating < opts.mode) return false;
-        if (opts.hideExplicit && song.explicit) return false;
+        if (!explicitOk(song, opts.hideExplicit)) return false;
         if (!inSoundtrack(song, opts.soundtrack)) return false;
         return inTickedPlaylist(song, opts.excludedPlaylists);
+    }
+
+    /**
+     * The explicit setting picks one song of each explicit/clean pair: with
+     * explicit songs shown, the clean versions (cleanOf set) are left out;
+     * with them hidden, the explicit ones are, and the clean ones take over.
+     */
+    function explicitOk(song, hideExplicit) {
+        return hideExplicit ? !song.explicit : !song.cleanOf;
     }
 
     /** soundtrack: 'all' (or unset) or a game slug; a song plays if it is in that game. */
@@ -143,11 +153,11 @@ const Queue = (() => {
      */
     function newQueueEligible(song, opts) {
         if (opts.ratingOf(song.key) <= 0) return false;
-        if (opts.hideExplicit && song.explicit) return false;
+        if (!explicitOk(song, opts.hideExplicit)) return false;
         if (!inSoundtrack(song, opts.soundtrack)) return false;
         return inTickedPlaylist(song, opts.excludedPlaylists);
     }
 
-    return { UNCATEGORIZED, arrivedAt, newSince, newQueueEligible, inRotation, inSoundtrack, inTickedPlaylist, newness, popularity, weight,
+    return { UNCATEGORIZED, arrivedAt, newSince, newQueueEligible, inRotation, explicitOk, inSoundtrack, inTickedPlaylist, newness, popularity, weight,
              pickShuffle, pickNextInOrder, sortSongs };
 })();

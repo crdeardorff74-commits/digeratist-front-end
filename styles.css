@@ -441,10 +441,11 @@ select option { background: var(--panel-strong); }
 
 /* ── Phone / narrow: the library is a bottom sheet ─────────────── */
 @media (max-width: 55.99rem) {
-    /* The main area fills the screen under the top bar and grows with its
-       content, so the panel never runs over the footer and the gap below it
-       (it did on a tall phone, 2026-12-06). The panel stretches to fill it. */
-    .layout { flex: 1 0 auto; }
+    /* One screen, no page scroll: top bar, then the main area takes exactly
+       what's left above the gap and the footer links (Ryan, 2026-12-06: the
+       panel reached the screen's bottom edge and the footer was off screen). */
+    body { height: 100dvh; }
+    .layout { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); }
     .now { justify-content: center; }
     .library {
         position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
@@ -467,11 +468,17 @@ select option { background: var(--panel-strong); }
    2026-12-06). Safe centring falls back to top-aligned instead. */
 @media (max-width: 55.99rem) {
     .now { justify-content: safe center; }
-    /* The whole player, with the gap and footer under it, fits one phone
-       screen: the cover gives up whatever height the rest needs (~34rem of
-       top bar, text, controls, button, gap and footer). Ryan, 2026-12-06:
-       the panel ran to the screen's bottom edge with no space below. */
-    .cover-wrap { width: min(100%, 22rem, max(10rem, calc(100dvh - 34rem))); }
+    /* The cover takes whatever height the rest of the panel leaves (square,
+       up to 22rem and the panel's width). A fixed allowance (v0.17) guessed
+       the rest's height wrong whenever a title or info line wrapped. If even
+       the smallest cover can't fit, the panel scrolls inside itself, so the
+       gap and footer stay on screen. */
+    .now { min-height: 0; overflow-y: auto; }
+    .cover-wrap {
+        flex: 1 1 0; min-height: 8rem;
+        width: auto; height: auto; max-width: 100%;
+        max-height: min(22rem, calc(100vw - 5rem));
+    }
 }
 
 /* ── Phone held sideways: cover on the left, everything else beside it ── */

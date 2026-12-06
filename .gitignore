@@ -1,0 +1,6 @@
+# Local-only files. These repos auto-deploy, so anything committed goes live.
+CLAUDE.md
+NOTES.md
+.claude/
+nul
+*.zip

@@ -1,0 +1,309 @@
+/**
+ * Player — one <audio> element, the play queue, listen counting, and the
+ * Media Session (lock-screen / headset / car controls with cover art).
+ *
+ * What plays next (Player.next):
+ *   1. repeat-one replays the current song when it ends;
+ *   2. the NEW-SONG QUEUE: songs that arrived after the listener last played
+ *      anything, oldest first, ahead of everything else (Queue.newSince);
+ *   3. shuffle on  → weighted random, newer songs more likely (Queue.pickShuffle);
+ *      shuffle off → the next song in rotation in library order.
+ * Selection rules live in queue.js; this file only applies them.
+ */
+const Player = (() => {
+    const HISTORY_MAX = 200;
+    const MAX_CONSECUTIVE_ERRORS = 5;
+
+    const audio = new Audio();
+    audio.preload = 'auto';
+
+    let current = null;           // song object
+    let history = [];             // keys played this session, oldest first (for Previous)
+    // The session's shuffle "bag": every song started this session. Shuffle
+    // draws only songs outside it until the whole rotation has played, then
+    // starts a new bag. Not persisted — a new session is a fresh bag.
+    const playedThisSession = new Set();
+    let playedSeconds = 0;        // actual playback time of the current song
+    let lastTick = null;
+    let listenSent = false;
+    let consecutiveErrors = 0;
+    let lastSavedPos = 0;
+    let stopped = false;          // reached the end with nothing left to play
+    // "Last played" as it stood when this session began. The new-song queue
+    // compares against this, not the live value: lastPlayedAt moves on with
+    // every play, and a catalogue refresh that lands after the first tap
+    // must still find songs that arrived between the previous session and now.
+    let sessionSince = 0;
+    const playedNew = new Set();  // queued new songs already played this session
+
+    const songListeners = [], stateListeners = [], timeListeners = [];
+    const emit = (list, ...args) => { for (const fn of list) fn(...args); };
+
+    // ── Rotation helpers ───────────────────────────────────────────
+    function opts() {
+        return {
+            mode: Settings.read('mode'),
+            ratingOf: Ratings.get,
+            excludedPlaylists: new Set(Settings.readJson('excludedPlaylists')),
+            hideExplicit: Settings.read('hideExplicit'),
+            soundtrack: Settings.read('soundtrack'),
+        };
+    }
+    function isEligible(song) { return Queue.inRotation(song, opts()); }
+    function pool() { const o = opts(); return Catalog.all().filter((s) => Queue.inRotation(s, o)); }
+    function ordered() { return Queue.sortSongs(Catalog.all(), Settings.read('sort')); }
+
+    // ── New-song queue ─────────────────────────────────────────────
+    /** Add every song that arrived since the last play. Call after each catalogue load. */
+    function refreshNewQueue() {
+        const queued = Settings.readJson('newQueue');
+        const fresh = Queue.newSince(Catalog.all(), sessionSince).map((s) => s.key).filter((k) => !playedNew.has(k));
+        const merged = queued.concat(fresh.filter((k) => !queued.includes(k)));
+        if (merged.length !== queued.length) Settings.writeJson('newQueue', merged);
+        return merged;
+    }
+
+    function nextFromNewQueue() {
+        const o = opts();
+        let queue = Settings.readJson('newQueue');
+        const keep = [];
+        let pick = null;
+        for (const key of queue) {
+            const song = Catalog.get(key);
+            if (!song) { if (Catalog.all().length) continue; keep.push(key); continue; }  // gone from the catalogue
+            if (!pick && song.key !== (current && current.key) && Queue.newQueueEligible(song, o)) pick = song;
+            keep.push(key);
+        }
+        if (keep.length !== queue.length) Settings.writeJson('newQueue', keep);
+        return pick;
+    }
+
+    function removeFromNewQueue(key) {
+        playedNew.add(key);
+        const queue = Settings.readJson('newQueue');
+        if (queue.includes(key)) Settings.writeJson('newQueue', queue.filter((k) => k !== key));
+    }
+
+    function newQueueLength() {
+        const o = opts();
+        return Settings.readJson('newQueue').filter((k) => { const s = Catalog.get(k); return s && Queue.newQueueEligible(s, o); }).length;
+    }
+
+    // ── Loading / playing ──────────────────────────────────────────
+    function load(song, startAt) {
+        current = song;
+        playedThisSession.add(song.key);
+        stopped = false;
+        playedSeconds = 0; lastTick = null; listenSent = false;
+        audio.src = Catalog.audioUrl(song);
+        if (startAt > 0) {
+            const seekOnce = () => { audio.removeEventListener('loadedmetadata', seekOnce); try { audio.currentTime = startAt; } catch (e) {} };
+            audio.addEventListener('loadedmetadata', seekOnce);
+        }
+        Settings.write('lastSong', song.key);
+        Settings.write('lastPosition', startAt || 0);
+        updateMediaSession();
+        emit(songListeners, song);
+    }
+
+    /** Cue without playing (startup: browsers block audio before a tap). */
+    function cue(song, startAt) { if (song) load(song, startAt || 0); }
+
+    /**
+     * Startup: cue the first waiting new song if there is one (it plays
+     * before anything else), otherwise resume the last song where it was.
+     * Nothing cued on a first visit — Play then picks from the rotation.
+     */
+    function cueStartup() {
+        if (current) return;
+        const fresh = nextFromNewQueue();
+        if (fresh) { cue(fresh, 0); return; }
+        const last = Catalog.get(Settings.read('lastSong'));
+        if (last && Ratings.get(last.key) > 0) cue(last, Settings.read('lastPosition'));
+    }
+
+    function play(song) {
+        if (song && (!current || song.key !== current.key || stopped)) {
+            if (current) pushHistory(current.key);
+            load(song, 0);
+        }
+        if (!current) { next(); return; }
+        const p = audio.play();
+        if (p && p.catch) p.catch(() => emit(stateListeners));
+    }
+
+    function pause() { audio.pause(); }
+    function toggle() { if (audio.paused) play(); else pause(); }
+
+    function pushHistory(key) {
+        if (history[history.length - 1] === key) return;
+        history.push(key);
+        if (history.length > HISTORY_MAX) history = history.slice(-HISTORY_MAX);
+    }
+
+    /** auto = called because the song ended (vs. the listener pressing Next). */
+    function next(auto) {
+        if (auto && current && Settings.read('repeat') === 'one') {
+            audio.currentTime = 0; play(); return;
+        }
+        const song = pickNext(auto);
+        if (!song) {
+            stopped = true;
+            audio.pause();
+            emit(stateListeners);
+            return;
+        }
+        if (current) pushHistory(current.key);
+        load(song, 0);
+        play();
+    }
+
+    function pickNext(auto) {
+        const fromNew = nextFromNewQueue();
+        if (fromNew) return fromNew;
+        const key = current ? current.key : null;
+        if (Settings.read('shuffle')) {
+            const pick = Queue.pickShuffle(pool(), key, playedThisSession, Date.now());
+            if (!pick) return null;
+            if (pick.newCycle) { playedThisSession.clear(); if (key) playedThisSession.add(key); }
+            return pick.song;
+        }
+        // In order: wrap at the end unless repeat is off and the song simply ended.
+        return Queue.pickNextInOrder(ordered(), isEligible, key, !(auto && Settings.read('repeat') === 'off'));
+    }
+
+    function prev() {
+        if (audio.currentTime > PREV_RESTART_SECONDS || !history.length) {
+            audio.currentTime = 0;
+            if (audio.paused) play();
+            return;
+        }
+        // Step back through what actually played (skipping songs no longer in the catalogue).
+        while (history.length) {
+            const song = Catalog.get(history.pop());
+            if (song && (!current || song.key !== current.key)) {
+                load(song, 0);
+                play();
+                return;
+            }
+        }
+        audio.currentTime = 0;
+    }
+
+    function seek(seconds) {
+        if (!isFinite(audio.duration)) return;
+        audio.currentTime = Math.max(0, Math.min(audio.duration - 0.25, seconds));
+    }
+
+    /** Ratings / filters changed. A song just rated 0 stops at once; anything else plays out. */
+    function reconsider() {
+        if (current && Ratings.get(current.key) === 0 && !audio.paused) next();
+        emit(stateListeners);
+    }
+
+    // ── Audio events ───────────────────────────────────────────────
+    audio.addEventListener('play', () => {
+        stopped = false;
+        if (current) {
+            Settings.write('lastPlayedAt', Date.now());
+            removeFromNewQueue(current.key);
+        }
+        emit(stateListeners);
+    });
+    audio.addEventListener('pause', () => { lastTick = null; savePosition(true); emit(stateListeners); });
+    audio.addEventListener('ended', () => { countListen(true); next(true); });
+    audio.addEventListener('playing', () => { consecutiveErrors = 0; });
+    audio.addEventListener('error', () => {
+        if (!current || !audio.src) return;
+        consecutiveErrors++;
+        emit(stateListeners, 'error');
+        if (consecutiveErrors < MAX_CONSECUTIVE_ERRORS) setTimeout(() => next(), 800);
+    });
+    audio.addEventListener('timeupdate', () => {
+        const t = audio.currentTime;
+        if (!audio.paused && lastTick !== null) {
+            const d = t - lastTick;
+            if (d > 0 && d < 2) playedSeconds += d;   // ignore seeks
+        }
+        lastTick = audio.paused ? null : t;
+        countListen(false);
+        savePosition(false);
+        emit(timeListeners, t, audio.duration);
+        updatePositionState();
+    });
+    audio.addEventListener('loadedmetadata', () => emit(timeListeners, audio.currentTime, audio.duration));
+
+    function countListen(ended) {
+        if (listenSent || !current) return;
+        const need = Math.min(LISTEN_THRESHOLD_SECONDS, isFinite(audio.duration) ? audio.duration - 1 : LISTEN_THRESHOLD_SECONDS);
+        if (playedSeconds >= need || (ended && playedSeconds >= need * 0.9)) {
+            listenSent = true;
+            Tracking.listen(current.key);
+        }
+    }
+
+    function savePosition(force) {
+        const t = audio.currentTime || 0;
+        if (force || Math.abs(t - lastSavedPos) >= 5) {
+            lastSavedPos = t;
+            Settings.write('lastPosition', Math.floor(t));
+        }
+    }
+    window.addEventListener('pagehide', () => savePosition(true));
+
+    function applyVolume() {
+        audio.volume = Settings.read('volume');
+        audio.muted = Settings.read('muted');
+    }
+    Settings.onChange((name) => { if (name === 'volume' || name === 'muted') applyVolume(); });
+
+    // ── Media Session ──────────────────────────────────────────────
+    function updateMediaSession() {
+        if (!('mediaSession' in navigator) || !current) return;
+        const art = current.cover ? [{ src: current.cover, sizes: '600x600', type: 'image/jpeg' }]
+                                  : [{ src: 'icons/icon-512x512.png', sizes: '512x512', type: 'image/png' }];
+        try {
+            navigator.mediaSession.metadata = new MediaMetadata({
+                title: current.label,
+                artist: 'Digeratist',
+                album: Catalog.playlistName((current.playlists || [])[0]) || PROJECT_NAME,
+                artwork: art,
+            });
+        } catch (e) {}
+    }
+    function updatePositionState() {
+        if (!('mediaSession' in navigator) || !navigator.mediaSession.setPositionState || !isFinite(audio.duration)) return;
+        try { navigator.mediaSession.setPositionState({ duration: audio.duration, position: Math.min(audio.currentTime, audio.duration), playbackRate: 1 }); } catch (e) {}
+    }
+    function initMediaSession() {
+        if (!('mediaSession' in navigator)) return;
+        const set = (action, fn) => { try { navigator.mediaSession.setActionHandler(action, fn); } catch (e) {} };
+        set('play', () => play());
+        set('pause', () => pause());
+        set('nexttrack', () => next());
+        set('previoustrack', () => prev());
+        set('seekto', (d) => seek(d.seekTime));
+        set('seekbackward', (d) => seek(audio.currentTime - (d.seekOffset || 10)));
+        set('seekforward', (d) => seek(audio.currentTime + (d.seekOffset || 10)));
+    }
+
+    function init() {
+        sessionSince = Settings.read('lastPlayedAt');
+        applyVolume();
+        initMediaSession();
+    }
+
+    return {
+        init, cue, cueStartup, play, pause, toggle, next, prev, seek, reconsider,
+        refreshNewQueue, newQueueLength, isEligible, pool, ordered,
+        current: () => current,
+        playedThisSession: () => playedThisSession.size,
+        sessionSince: () => sessionSince,
+        isPlaying: () => !audio.paused,
+        isStopped: () => stopped,
+        time: () => ({ t: audio.currentTime || 0, d: audio.duration }),
+        onSong: (fn) => songListeners.push(fn),
+        onState: (fn) => stateListeners.push(fn),
+        onTime: (fn) => timeListeners.push(fn),
+    };
+})();

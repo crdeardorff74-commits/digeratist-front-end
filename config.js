@@ -1,0 +1,66 @@
+/**
+ * Digeratist: The Soundtracks — configuration.
+ * Loaded first by index.html, and by sw.js via importScripts(), so it must
+ * stay safe in a service-worker context: no DOM / window / document here.
+ *
+ * Universal rule 1: PROJECT_NAME is the display name, PROJECT_SLUG the
+ * storage / cache namespace. Everything else references these two.
+ */
+const PROJECT_NAME = 'Digeratist: The Soundtracks';
+const PROJECT_SLUG = 'digeratist';
+
+const AppConfig = {
+    // The umbrella API owns the songs DB, so it serves this app's catalogue
+    // and stats too (official-intelligence-api/digeratist.py). There is no
+    // digeratist back-end of its own.
+    API: 'https://official-intelligence-api.onrender.com',
+    // Shared static audio host (oi-music). Every song is in one flat folder.
+    MUSIC_BASE_URL: 'https://music.official-intelligence.art/Music/',
+    // Canonical public URL: share links point here, never at location.href.
+    SHARE_URL: 'https://digeratist.official-intelligence.art/',
+    SUNO_PROFILE_URL: 'https://suno.com/@digeratist',
+    SUNO_SONG_URL: 'https://suno.com/song/',
+};
+
+// ── The games ───────────────────────────────────────────────────────
+// Slug (as in the songs DB's SongMembership.game) → display name and URL.
+// Drives the soundtrack selector and turns every mention of a game's name
+// into a link to it. `match` finds the name in free text such as playlist
+// names ("TANTЯO Gameplay", "CIRCUITOUSNESS End Credits by Claude").
+// A game that appears in the catalogue but not here still gets a selector
+// button, labelled with its slug, and no links.
+const GAMES = {
+    tantro: { name: 'TANTЯO', url: 'https://tantro.official-intelligence.art/', match: 'TANT[ЯR]O' },
+    circuitousness: { name: 'Circuitousness', url: 'https://circuitousness.official-intelligence.art/', match: 'CIRCUITOUSNESS' },
+};
+
+// ── Ratings & listening modes ───────────────────────────────────────
+// Every song starts at DEFAULT_RATING. A listening mode of N plays songs
+// rated N or more. 0 stars = never plays in any mode.
+const DEFAULT_RATING = 2;
+const DEFAULT_MODE = 2;
+
+// ── Listen counting ─────────────────────────────────────────────────
+// A play counts as a "listen" for the stats once this many seconds have
+// actually played (or the whole song, if it is shorter).
+const LISTEN_THRESHOLD_SECONDS = 30;
+
+// ── Shuffle weighting ───────────────────────────────────────────────
+// weight = newness × popularity
+// newness    = FLOOR + (1 − FLOOR) × 0.5^(ageDays / HALF_LIFE)
+//              A brand-new song weighs 1; one HALF_LIFE old ~0.6; very old
+//              songs approach FLOOR, so they still turn up.
+// popularity = POP_MIN + (POP_MAX − POP_MIN) × pop, where pop is the song's
+//              0..1 popularity percentile from the API (listeners in the last
+//              90 days and everyone's ratings). With no data every song is
+//              0.5, i.e. a neutral ×1.
+// Within a session no song repeats until every other song in rotation has
+// played (a shuffle "bag", queue.js). A new session — a fresh page load —
+// starts a new bag. Tune here; queue.js reads them.
+const SHUFFLE_HALF_LIFE_DAYS = 120;
+const SHUFFLE_WEIGHT_FLOOR = 0.2;
+const SHUFFLE_POP_MIN = 0.5;
+const SHUFFLE_POP_MAX = 1.5;
+
+// "Previous" restarts the current song instead when it has played longer than this.
+const PREV_RESTART_SECONDS = 3;

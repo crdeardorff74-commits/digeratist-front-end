@@ -1,0 +1,520 @@
+/**
+ * Digeratist: The Soundtracks — main UI.
+ *
+ * Wires the page to the modules: Catalog (songs), Ratings, Settings, Queue
+ * (selection rules), Player (audio), Tracking, Share, ControlsConfig
+ * (keyboard) and TouchControls (swipes). Boot sequence at the bottom.
+ */
+const UI = (() => {
+    const $ = (id) => document.getElementById(id);
+    const PLACEHOLDER_HUES = 360;
+    let seeking = false;
+    let renderQueued = false;
+    let catalogReady = false;
+    let catalogFailed = false;
+    let deferredInstall = null;
+
+    // ── Helpers ────────────────────────────────────────────────────
+    function esc(text) {
+        return String(text == null ? '' : text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function fmtTime(sec) {
+        if (!isFinite(sec) || sec < 0) return '0:00';
+        const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+        return m + ':' + (s < 10 ? '0' : '') + s;
+    }
+    function fmtDate(iso) {
+        const t = Date.parse(iso);
+        if (isNaN(t)) return '';
+        try { return new Date(t).toLocaleDateString(I18n.getLanguage(), { year: 'numeric', month: 'short', day: 'numeric' }); }
+        catch (e) { return new Date(t).toISOString().slice(0, 10); }
+    }
+    function hueFor(key) {
+        let h = 0;
+        for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) % PLACEHOLDER_HUES;
+        return h;
+    }
+    // Any mention of a game links to it (and the click is counted). Takes
+    // ALREADY-ESCAPED text; the game patterns contain no HTML specials.
+    function gameLink(slug, label) {
+        const g = GAMES[slug];
+        if (!g) return esc(label || slug);
+        return `<a class="game-link" data-game="${esc(slug)}" href="${esc(g.url)}" target="_blank" rel="noopener">${esc(label || g.name)}</a>`;
+    }
+    function linkifyGames(escapedText) {
+        let out = escapedText;
+        for (const slug of Object.keys(GAMES)) {
+            const g = GAMES[slug];
+            out = out.replace(new RegExp(g.match, 'gi'), (m) =>
+                `<a class="game-link" data-game="${esc(slug)}" href="${esc(g.url)}" target="_blank" rel="noopener">${m}</a>`);
+        }
+        return out;
+    }
+    function gamesInCatalog() {
+        const seen = new Set();
+        for (const s of Catalog.all()) for (const g of (s.games || [])) seen.add(g);
+        // Known games first, in config order, then anything else.
+        return Object.keys(GAMES).filter((g) => seen.has(g)).concat([...seen].filter((g) => !GAMES[g]).sort());
+    }
+
+    function toast(text, ms) {
+        const el = $('toast');
+        el.textContent = text;
+        el.hidden = false;
+        clearTimeout(toast.timer);
+        if (ms !== 0) toast.timer = setTimeout(() => { el.hidden = true; }, ms || 2500);
+    }
+
+    // ── Overlays ───────────────────────────────────────────────────
+    function openOverlay(id) {
+        const el = $(id);
+        el.hidden = false;
+        const focusable = el.querySelector('button, input, select, a');
+        if (focusable) focusable.focus();
+    }
+    function closeOverlays() {
+        let closed = false;
+        document.querySelectorAll('.overlay').forEach((o) => { if (!o.hidden) { o.hidden = true; closed = true; } });
+        return closed;
+    }
+    function initOverlays() {
+        document.querySelectorAll('.overlay').forEach((o) => {
+            o.addEventListener('click', (e) => { if (e.target === o || e.target.closest('[data-close]')) o.hidden = true; });
+        });
+    }
+
+    // ── Rating widget ──────────────────────────────────────────────
+    function ratingHtml(key) {
+        const r = Ratings.get(key);
+        let html = `<button class="r-btn r-never${r === 0 ? ' on' : ''}" data-rate="0" data-key="${esc(key)}" title="${esc(I18n.t('rate.0'))}" aria-label="${esc(I18n.t('rate.0'))}">⊘</button>`;
+        for (let n = 1; n <= 3; n++) {
+            const label = I18n.t('rate.' + n);
+            html += `<button class="r-btn r-star${r >= n ? ' on' : ''}" data-rate="${n}" data-key="${esc(key)}" title="${esc(label)}" aria-label="${esc(label)}">★</button>`;
+        }
+        return html;
+    }
+    // One delegated handler for every rating widget on the page.
+    function initGameLinkClicks() {
+        // Capture phase: counted even inside a <label> or a clickable row.
+        document.addEventListener('click', (e) => {
+            const a = e.target.closest && e.target.closest('a.game-link');
+            if (a) { e.stopPropagation(); Tracking.game(a.dataset.game); }
+        }, true);
+    }
+    function initRatingClicks() {
+        document.addEventListener('click', (e) => {
+            const btn = e.target.closest('.r-btn');
+            if (!btn) return;
+            e.stopPropagation();
+            Ratings.set(btn.dataset.key, Number(btn.dataset.rate));
+        });
+    }
+
+    // ── Now playing ────────────────────────────────────────────────
+    function renderNowPlaying() {
+        const song = Player.current();
+        const cover = $('cover');
+        const ph = $('coverPh');
+        if (!song) {
+            $('npTitle').textContent = catalogReady ? I18n.t('status.pressPlay') : I18n.t('status.loading');
+            $('npSub').textContent = '';
+            $('npRating').innerHTML = '';
+            $('npRatingHint').textContent = '';
+            cover.hidden = true;
+            ph.style.setProperty('--hue', 280);
+            $('backdrop').style.backgroundImage = '';
+            $('newBadge').hidden = true;
+            updateMediaLinks(null);
+            return;
+        }
+        $('npTitle').textContent = song.label;
+        const bits = [];
+        if (song.created) bits.push(esc(fmtDate(song.created)));
+        const games = (song.games || []).map((g) => gameLink(g));
+        if (games.length) bits.push(games.join(' · '));
+        const pls = (song.playlists || []).map((id) => Catalog.playlistName(id)).filter(Boolean);
+        if (pls.length) bits.push(linkifyGames(esc(pls.join(' · '))));
+        let badges = '';
+        if (song.explicit) badges += `<span class="tag">${esc(I18n.t('song.explicit'))}</span>`;
+        if (song.instrumental) badges += `<span class="tag">${esc(I18n.t('song.instrumental'))}</span>`;
+        $('npSub').innerHTML = bits.join(' — ') + (badges ? ' ' + badges : '');
+        updateMediaLinks(song);
+
+        ph.style.setProperty('--hue', hueFor(song.key));
+        if (song.cover) {
+            cover.hidden = false;
+            cover.onerror = () => { cover.hidden = true; $('backdrop').style.backgroundImage = ''; };
+            if (cover.getAttribute('src') !== song.cover) cover.src = song.cover;
+            $('backdrop').style.backgroundImage = `url("${song.cover.replace(/"/g, '%22')}")`;
+        } else {
+            cover.hidden = true;
+            cover.removeAttribute('src');
+            $('backdrop').style.backgroundImage = '';
+        }
+        const since = Player.sessionSince();
+        $('newBadge').hidden = !(since && Queue.arrivedAt(song) > since);
+        renderNowRating();
+    }
+
+    function renderNowRating() {
+        const song = Player.current();
+        if (!song) return;
+        $('npRating').innerHTML = ratingHtml(song.key);
+        const r = Ratings.get(song.key);
+        let hint = I18n.t('rate.' + r);
+        if (r > 0 && !Player.isEligible(song)) hint += ' · ' + I18n.t('rate.outOfRotation');
+        $('npRatingHint').textContent = hint;
+    }
+
+    function updateMediaLinks(song) {
+        const existing = document.getElementById('sunoSongLink');
+        if (existing) existing.remove();
+        if (!song || !song.suno) return;
+        const a = document.createElement('a');
+        a.id = 'sunoSongLink';
+        a.className = 'suno-song';
+        a.href = AppConfig.SUNO_SONG_URL + encodeURIComponent(song.suno);
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.textContent = I18n.t('btn.sunoSong');
+        a.addEventListener('click', () => Tracking.suno('song'));
+        $('npSub').appendChild(document.createElement('br'));
+        $('npSub').appendChild(a);
+    }
+
+    function renderTransport() {
+        const playing = Player.isPlaying();
+        $('playBtn').classList.toggle('playing', playing);
+        const label = I18n.t(playing ? 'btn.pause' : 'btn.play');
+        $('playBtn').setAttribute('aria-label', label);
+        $('playBtn').title = label;
+        $('shuffleBtn').classList.toggle('on', Settings.read('shuffle'));
+        $('shuffleBtn').setAttribute('aria-pressed', Settings.read('shuffle'));
+        const rep = Settings.read('repeat');
+        $('repeatBtn').classList.toggle('on', rep !== 'off');
+        $('repeatOne').hidden = rep !== 'one';
+        $('repeatBtn').title = I18n.t('repeat.' + rep);
+        $('repeatBtn').setAttribute('aria-label', I18n.t('repeat.' + rep));
+        renderStatus();
+    }
+
+    function renderStatus(extra) {
+        let msg = '';
+        if (extra === 'error') msg = I18n.t('status.songError');
+        else if (!catalogReady) msg = catalogFailed ? I18n.t('status.offline') : I18n.t('status.loading');
+        else if (!Player.pool().length && !Player.newQueueLength()) msg = I18n.t('status.empty');
+        else if (Player.isStopped()) msg = I18n.t('status.ended');
+        else if (Player.newQueueLength()) msg = I18n.t('status.newQueued', { n: Player.newQueueLength() });
+        $('status').textContent = msg;
+    }
+
+    function onTime(t, d) {
+        $('tCur').textContent = fmtTime(t);
+        $('tDur').textContent = fmtTime(d);
+        if (!seeking && isFinite(d) && d > 0) $('seek').value = Math.round((t / d) * 1000);
+    }
+
+    // ── Library ────────────────────────────────────────────────────
+    function queueRender() {
+        if (renderQueued) return;
+        renderQueued = true;
+        requestAnimationFrame(() => { renderQueued = false; renderLibrary(); });
+    }
+
+    function renderSoundtracks() {
+        const games = gamesInCatalog();
+        let current = Settings.read('soundtrack');
+        if (current !== 'all' && !games.includes(current)) current = 'all';
+        const btn = (value, label) =>
+            `<button data-soundtrack="${esc(value)}" role="radio" class="${value === current ? 'on' : ''}" aria-checked="${value === current}">${esc(label)}</button>`;
+        $('soundtrackButtons').innerHTML = btn('all', I18n.t('soundtrack.all')) +
+            games.map((g) => btn(g, GAMES[g] ? GAMES[g].name : g)).join('');
+        $('soundtrackButtons').classList.add('auto');
+        const linked = games.filter((g) => GAMES[g]).map((g) => gameLink(g));
+        $('soundtrackHint').innerHTML = linked.length ? I18n.t('soundtrack.hint', { games: linked.join(' · ') }) : '';
+    }
+
+    function renderModes() {
+        renderSoundtracks();
+        const mode = Settings.read('mode');
+        document.querySelectorAll('#modeButtons button').forEach((b) => {
+            const on = Number(b.dataset.mode) === mode;
+            b.classList.toggle('on', on);
+            b.setAttribute('aria-checked', on);
+        });
+    }
+
+    function renderCategories() {
+        const excluded = new Set(Settings.readJson('excludedPlaylists'));
+        const songs = Catalog.all();
+        const cats = Catalog.playlists().map((p) => ({ id: p.id, name: p.name,
+            count: songs.filter((s) => (s.playlists || []).includes(p.id)).length }));
+        const loose = songs.filter((s) => !(s.playlists || []).length).length;
+        if (loose) cats.push({ id: Queue.UNCATEGORIZED, name: I18n.t('filter.uncategorized'), count: loose });
+        $('catList').innerHTML = cats.map((c) => `
+            <label class="cat">
+                <input type="checkbox" data-cat="${esc(c.id)}" ${excluded.has(c.id) ? '' : 'checked'}>
+                <span class="cat-name">${linkifyGames(esc(c.name))}</span>
+                <span class="muted">${c.count}</span>
+            </label>`).join('');
+        const ticked = cats.filter((c) => !excluded.has(c.id)).length;
+        $('catSummary').textContent = `(${ticked}/${cats.length})`;
+    }
+
+    function catIdFromAttr(v) { return v === Queue.UNCATEGORIZED ? v : Number(v); }
+
+    function renderLibrary() {
+        renderModes();
+        renderCategories();
+        $('sortSelect').value = Settings.read('sort');
+        const all = Player.ordered();
+        const term = ($('search').value || '').trim().toLowerCase();
+        const current = Player.current();
+        let inRotation = 0;
+        const rows = [];
+        const excluded = new Set(Settings.readJson('excludedPlaylists'));
+        const hideExplicit = Settings.read('hideExplicit');
+        const soundtrack = Settings.read('soundtrack');
+        for (const s of all) {
+            const eligible = Player.isEligible(s);
+            if (eligible) inRotation++;
+            // The list shows what the playlist / explicit filters let through,
+            // including songs the listening mode leaves out (dimmed), so they
+            // can still be found and re-rated.
+            if (!Queue.inTickedPlaylist(s, excluded) || (hideExplicit && s.explicit) || !Queue.inSoundtrack(s, soundtrack)) continue;
+            if (term && !s.label.toLowerCase().includes(term)) continue;
+            const isCur = current && current.key === s.key;
+            const thumb = s.cover
+                ? `<img class="thumb" src="${esc(s.cover)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'thumb ph',style:'--hue:${hueFor(s.key)}'}))">`
+                : `<span class="thumb ph" style="--hue:${hueFor(s.key)}"></span>`;
+            rows.push(`
+                <li class="song${isCur ? ' current' : ''}${eligible ? '' : ' out'}" data-key="${esc(s.key)}" tabindex="0">
+                    ${thumb}
+                    <div class="song-text">
+                        <div class="song-title">${esc(s.label)}${s.explicit ? ' <span class="tag">E</span>' : ''}</div>
+                        <div class="song-meta">${esc(fmtDate(s.created))}</div>
+                    </div>
+                    <div class="rating rating-sm">${ratingHtml(s.key)}</div>
+                </li>`);
+        }
+        $('songList').innerHTML = rows.join('') || `<li class="empty">${esc(I18n.t('list.noMatch'))}</li>`;
+        $('libCount').textContent = I18n.t('list.count', { n: inRotation, total: all.length });
+        $('openLibraryCount').textContent = `(${inRotation})`;
+        renderStatus();
+    }
+
+    function initLibrary() {
+        $('soundtrackButtons').addEventListener('click', (e) => {
+            const b = e.target.closest('button[data-soundtrack]');
+            if (!b) return;
+            Settings.write('soundtrack', b.dataset.soundtrack);
+            toast(I18n.t('soundtrack.toast', { soundtrack: b.textContent }));
+        });
+        $('modeButtons').addEventListener('click', (e) => {
+            const b = e.target.closest('button[data-mode]');
+            if (b) setMode(Number(b.dataset.mode));
+        });
+        $('catList').addEventListener('change', (e) => {
+            const cb = e.target.closest('input[data-cat]');
+            if (!cb) return;
+            const id = catIdFromAttr(cb.dataset.cat);
+            const excluded = new Set(Settings.readJson('excludedPlaylists'));
+            if (cb.checked) excluded.delete(id); else excluded.add(id);
+            Settings.writeJson('excludedPlaylists', [...excluded]);
+        });
+        $('catAll').addEventListener('click', () => Settings.writeJson('excludedPlaylists', []));
+        $('catNone').addEventListener('click', () => {
+            const ids = Catalog.playlists().map((p) => p.id).concat([Queue.UNCATEGORIZED]);
+            Settings.writeJson('excludedPlaylists', ids);
+        });
+        $('search').addEventListener('input', queueRender);
+        $('sortSelect').addEventListener('change', (e) => Settings.write('sort', e.target.value));
+        const playRow = (li) => { const s = Catalog.get(li.dataset.key); if (s) Player.play(s); };
+        $('songList').addEventListener('click', (e) => {
+            const li = e.target.closest('li.song');
+            if (li && !e.target.closest('.r-btn')) playRow(li);
+        });
+        $('songList').addEventListener('keydown', (e) => {
+            const li = e.target.closest('li.song');
+            if (li && e.key === 'Enter') { e.preventDefault(); playRow(li); }
+        });
+        $('openLibrary').addEventListener('click', openLibrary);
+        $('closeLibrary').addEventListener('click', closeLibrary);
+    }
+
+    function openLibrary() { $('library').classList.add('open'); document.body.classList.add('sheet-open'); }
+    function closeLibrary() { $('library').classList.remove('open'); document.body.classList.remove('sheet-open'); }
+
+    function setMode(m) { Settings.write('mode', m); toast(I18n.t('mode.toast', { mode: I18n.t('mode.' + m) })); }
+
+    // ── Static text ────────────────────────────────────────────────
+    function refreshText() {
+        document.title = PROJECT_NAME;
+        const parts = PROJECT_NAME.split(': ');
+        $('brandMain').textContent = parts[0];
+        $('brandSub').textContent = parts.slice(1).join(': ');
+        I18n.applyTranslations();
+        $('versionLine').textContent = `${PROJECT_NAME} v${PAGE_VERSION}`;
+        renderNowPlaying();
+        renderTransport();
+        if (catalogReady) renderLibrary();
+    }
+
+    // ── Controls ───────────────────────────────────────────────────
+    function initControls() {
+        $('playBtn').addEventListener('click', () => Player.toggle());
+        $('nextBtn').addEventListener('click', () => Player.next());
+        $('prevBtn').addEventListener('click', () => Player.prev());
+        $('shuffleBtn').addEventListener('click', () => {
+            Settings.write('shuffle', !Settings.read('shuffle'));
+            toast(I18n.t(Settings.read('shuffle') ? 'shuffle.on' : 'shuffle.off'));
+        });
+        $('repeatBtn').addEventListener('click', cycleRepeat);
+        const seek = $('seek');
+        seek.addEventListener('input', () => {
+            seeking = true;
+            const d = Player.time().d;
+            if (isFinite(d)) $('tCur').textContent = fmtTime((seek.value / 1000) * d);
+        });
+        seek.addEventListener('change', () => {
+            const d = Player.time().d;
+            if (isFinite(d)) Player.seek((seek.value / 1000) * d);
+            seeking = false;
+        });
+        $('settingsBtn').addEventListener('click', () => Settings.openPopup());
+        $('shareBtn').addEventListener('click', () => Share.open());
+        const suno = $('sunoLink');
+        suno.href = AppConfig.SUNO_PROFILE_URL;
+        suno.addEventListener('click', () => Tracking.suno('profile'));
+
+        const rateCurrent = (n) => { const s = Player.current(); if (s) Ratings.set(s.key, n); };
+        const nudgeVolume = (d) => {
+            const v = Math.max(0, Math.min(1, Math.round((Settings.read('volume') + d) * 10) / 10));
+            Settings.write('volume', v);
+            toast(I18n.t('settings.volume') + ' ' + Math.round(v * 100) + '%');
+        };
+        ControlsConfig.bind({
+            toggle: () => Player.toggle(),
+            next: () => Player.next(),
+            prev: () => Player.prev(),
+            seekFwd: () => Player.seek(Player.time().t + 10),
+            seekBack: () => Player.seek(Player.time().t - 10),
+            volUp: () => nudgeVolume(0.1),
+            volDown: () => nudgeVolume(-0.1),
+            mute: () => Settings.write('muted', !Settings.read('muted')),
+            shuffle: () => $('shuffleBtn').click(),
+            repeat: cycleRepeat,
+            rate0: () => rateCurrent(0), rate1: () => rateCurrent(1),
+            rate2: () => rateCurrent(2), rate3: () => rateCurrent(3),
+            mode1: () => setMode(1), mode2: () => setMode(2), mode3: () => setMode(3),
+            search: () => { openLibrary(); $('search').focus(); },
+            escape: () => { if (!closeOverlays()) closeLibrary(); },
+        });
+        TouchControls.bind({
+            next: () => Player.next(), prev: () => Player.prev(),
+            openLibrary, closeLibrary,
+        });
+    }
+
+    function cycleRepeat() {
+        const order = ['all', 'one', 'off'];
+        const next = order[(order.indexOf(Settings.read('repeat')) + 1) % order.length];
+        Settings.write('repeat', next);
+        toast(I18n.t('repeat.' + next));
+    }
+
+    // ── Install (PWA) ──────────────────────────────────────────────
+    function initInstall() {
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstall = e;
+            $('installBtn').hidden = false;
+        });
+        $('installBtn').addEventListener('click', async () => {
+            if (!deferredInstall) return;
+            deferredInstall.prompt();
+            try { await deferredInstall.userChoice; } catch (e) {}
+            deferredInstall = null;
+            $('installBtn').hidden = true;
+        });
+        window.addEventListener('appinstalled', () => { $('installBtn').hidden = true; });
+    }
+
+    // ── Service worker + updates ───────────────────────────────────
+    // A new version reloads by itself only while nothing is playing; mid-song
+    // it waits for a tap on the toast, so an update never cuts a song off.
+    function initServiceWorker() {
+        if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+        let handled = false;
+        const onUpdate = (version) => {
+            if (handled || version === PAGE_VERSION) return;
+            handled = true;
+            const reloadKey = PROJECT_SLUG + '_sw_reloaded';
+            if (!Player.isPlaying() && !sessionStorage.getItem(reloadKey)) {
+                sessionStorage.setItem(reloadKey, '1');
+                setTimeout(() => location.reload(), 500);
+                return;
+            }
+            toast(I18n.tDevice('update.ready'), 0);
+            $('toast').onclick = () => location.reload();
+        };
+        navigator.serviceWorker.addEventListener('message', (e) => {
+            if (e.data && (e.data.type === 'SW_UPDATED' || e.data.type === 'SW_VERSION')) onUpdate(e.data.version);
+        });
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('sw.js').then((reg) => {
+                if (reg.active) reg.active.postMessage({ type: 'GET_VERSION' });
+            }).catch(() => {});
+        });
+    }
+
+    // ── Catalogue arrival ──────────────────────────────────────────
+    function onCatalog() {
+        catalogReady = true;
+        catalogFailed = false;
+        const before = Player.newQueueLength();
+        Player.refreshNewQueue();
+        Player.cueStartup();
+        renderLibrary();
+        renderNowPlaying();
+        renderTransport();
+        const waiting = Player.newQueueLength();
+        if (waiting && waiting !== before) toast(I18n.t('status.newQueued', { n: waiting }), 4000);
+    }
+
+    function boot() {
+        I18n.init();
+        Tracking.init();
+        Player.init();
+        Settings.initPopup();
+        Share.init();
+        initOverlays();
+        initRatingClicks();
+        initGameLinkClicks();
+        initLibrary();
+        initControls();
+        initInstall();
+        initServiceWorker();
+
+        Player.onSong(() => { renderNowPlaying(); renderTransport(); queueRender(); });
+        Player.onState((why) => { renderTransport(); if (why === 'error') renderStatus('error'); });
+        Player.onTime(onTime);
+        Ratings.onChange(() => { Player.reconsider(); renderNowRating(); queueRender(); });
+        Settings.onChange((name) => {
+            if (['mode', 'soundtrack', 'excludedPlaylists', 'hideExplicit', 'sort'].includes(name)) { queueRender(); renderNowRating(); }
+            if (name === 'shuffle' || name === 'repeat') renderTransport();
+        });
+
+        refreshText();
+        const hadCache = Catalog.readCache();
+        if (hadCache) onCatalog();
+        Catalog.refresh()
+            .then((changed) => { if (changed || !hadCache) onCatalog(); })
+            .catch(() => { if (!hadCache) { catalogFailed = true; renderNowPlaying(); renderStatus(); } });
+        Ratings.flush();
+    }
+
+    return { boot, openOverlay, refreshText, toast };
+})();
+
+document.addEventListener('DOMContentLoaded', UI.boot);

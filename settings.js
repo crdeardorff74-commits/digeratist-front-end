@@ -1,0 +1,81 @@
+/**
+ * Settings — persisted listener preferences, saved and restored the way the
+ * games do it: one localStorage key per setting, `<slug>_setting_<name>`,
+ * booleans as 'true' / 'false', numbers as strings. Every access is wrapped
+ * in try/catch (private mode and full quotas throw).
+ *
+ * Also owns the settings popup (volume, explicit filter, language, reset).
+ */
+const Settings = (() => {
+    const PREFIX = PROJECT_SLUG + '_setting_';
+
+    // name → default. The type of the default decides how a stored value parses.
+    const DEFAULTS = {
+        mode: DEFAULT_MODE,            // listening mode: 1 / 2 / 3 stars
+        soundtrack: 'all',             // 'all' or a game slug (GAMES in config.js)
+        shuffle: true,
+        repeat: 'all',                 // 'off' | 'all' | 'one'
+        volume: 1,
+        muted: false,
+        hideExplicit: false,
+        sort: 'newest',                // 'newest' | 'oldest' | 'title'
+        excludedPlaylists: '[]',       // JSON array of UNticked playlist ids
+        lastSong: '',
+        lastPosition: 0,
+        lastPlayedAt: 0,               // ms; drives the "new since your last listen" queue
+        newQueue: '[]',                // JSON array of song keys still waiting in that queue
+    };
+
+    const listeners = [];
+
+    function read(name) {
+        const def = DEFAULTS[name];
+        let raw = null;
+        try { raw = localStorage.getItem(PREFIX + name); } catch (e) {}
+        if (raw === null) return def;
+        if (typeof def === 'boolean') return raw === 'true';
+        if (typeof def === 'number') { const n = parseFloat(raw); return isNaN(n) ? def : n; }
+        return raw;
+    }
+
+    function write(name, value) {
+        try { localStorage.setItem(PREFIX + name, String(value)); } catch (e) {}
+        for (const fn of listeners) fn(name, value);
+    }
+
+    function readJson(name) {
+        try { const v = JSON.parse(read(name)); return Array.isArray(v) ? v : []; }
+        catch (e) { return []; }
+    }
+    function writeJson(name, value) { write(name, JSON.stringify(value)); }
+
+    function onChange(fn) { listeners.push(fn); }
+
+    // ── Popup ──────────────────────────────────────────────────────
+    function openPopup() {
+        const vol = document.getElementById('settingVolume');
+        vol.value = Math.round(read('volume') * 100);
+        document.getElementById('settingMuted').checked = read('muted');
+        document.getElementById('settingExplicit').checked = read('hideExplicit');
+        const lang = document.getElementById('settingLanguage');
+        lang.value = I18n.getLanguage();
+        UI.openOverlay('settingsOverlay');
+    }
+
+    function initPopup() {
+        const lang = document.getElementById('settingLanguage');
+        const langs = I18n.getSupportedLanguages();
+        lang.innerHTML = Object.keys(langs).map((c) => `<option value="${c}">${langs[c]}</option>`).join('');
+        lang.addEventListener('change', () => { I18n.setLanguage(lang.value); UI.refreshText(); });
+        document.getElementById('settingVolume').addEventListener('input', (e) => {
+            write('volume', Math.max(0, Math.min(1, e.target.value / 100)));
+        });
+        document.getElementById('settingMuted').addEventListener('change', (e) => write('muted', e.target.checked));
+        document.getElementById('settingExplicit').addEventListener('change', (e) => write('hideExplicit', e.target.checked));
+        document.getElementById('resetRatingsBtn').addEventListener('click', () => {
+            if (confirm(I18n.t('settings.resetConfirm'))) Ratings.resetAll();
+        });
+    }
+
+    return { read, write, readJson, writeJson, onChange, openPopup, initPopup };
+})();

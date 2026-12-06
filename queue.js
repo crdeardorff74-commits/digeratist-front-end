@@ -1,0 +1,153 @@
+/**
+ * Queue — pure selection logic, no DOM and no audio.
+ *
+ * Decides which songs are "in rotation" (rating ≥ listening mode, in a
+ * ticked playlist, not hidden by the explicit filter) and which one plays
+ * next, in order or by weighted shuffle. Kept free of side effects so
+ * digeratist/tests/ can load it in a Node vm and check the rules directly.
+ *
+ * Song shape (from catalog.js): { key, label, created (ISO), explicit,
+ * playlists: [id, ...], ... }.
+ */
+const Queue = (() => {
+    const DAY_MS = 86400000;
+
+    // Pseudo playlist id for songs that belong to no playlist, so they can
+    // be ticked / unticked in the category filter like any other.
+    const UNCATEGORIZED = 'none';
+
+    /**
+     * opts: { mode, ratingOf(key) → 0..3, excludedPlaylists: Set, hideExplicit }
+     * excludedPlaylists holds the UNticked ids — stored that way so a
+     * playlist added later starts out ticked for everyone.
+     */
+    function inRotation(song, opts) {
+        const rating = opts.ratingOf(song.key);
+        if (rating <= 0 || rating < opts.mode) return false;
+        if (opts.hideExplicit && song.explicit) return false;
+        if (!inSoundtrack(song, opts.soundtrack)) return false;
+        return inTickedPlaylist(song, opts.excludedPlaylists);
+    }
+
+    /** soundtrack: 'all' (or unset) or a game slug; a song plays if it is in that game. */
+    function inSoundtrack(song, soundtrack) {
+        if (!soundtrack || soundtrack === 'all') return true;
+        return (song.games || []).includes(soundtrack);
+    }
+
+    function inTickedPlaylist(song, excluded) {
+        const ids = song.playlists && song.playlists.length ? song.playlists : [UNCATEGORIZED];
+        for (const id of ids) if (!excluded.has(id)) return true;
+        return false;
+    }
+
+    function ageDays(song, now) {
+        const t = song.created ? Date.parse(song.created) : NaN;
+        if (isNaN(t)) return SHUFFLE_HALF_LIFE_DAYS * 4;   // undated: treat as old, but still playable
+        return Math.max(0, (now - t) / DAY_MS);
+    }
+
+    /** Newness factor: 1 for a brand-new song, decaying toward the floor. */
+    function newness(song, now) {
+        const decay = Math.pow(0.5, ageDays(song, now) / SHUFFLE_HALF_LIFE_DAYS);
+        return SHUFFLE_WEIGHT_FLOOR + (1 - SHUFFLE_WEIGHT_FLOOR) * decay;
+    }
+
+    /** Popularity factor from the API's 0..1 percentile; missing → neutral (0.5). */
+    function popularity(song) {
+        const p = typeof song.pop === 'number' && isFinite(song.pop) ? Math.max(0, Math.min(1, song.pop)) : 0.5;
+        return SHUFFLE_POP_MIN + (SHUFFLE_POP_MAX - SHUFFLE_POP_MIN) * p;
+    }
+
+    /** Shuffle weight = newness × popularity. */
+    function weight(song, now) { return newness(song, now) * popularity(song); }
+
+    /**
+     * Weighted random pick from `pool` among songs NOT yet played this
+     * session (`played`: Set of keys) and not the current one. When every
+     * song in the pool has played, returns a pick from the whole pool
+     * (still never the current song) with `newCycle: true`, and the caller
+     * starts a fresh bag. Returns { song, newCycle } or null for an empty
+     * pool. `rand` is injectable for tests.
+     */
+    function pickShuffle(pool, currentKey, played, now, rand) {
+        rand = rand || Math.random;
+        if (!pool.length) return null;
+        if (pool.length === 1) return { song: pool[0], newCycle: played.has(pool[0].key) };
+        let candidates = pool.filter((s) => s.key !== currentKey && !played.has(s.key));
+        let newCycle = false;
+        if (!candidates.length) { candidates = pool.filter((s) => s.key !== currentKey); newCycle = true; }
+        const weights = candidates.map((s) => weight(s, now));
+        let total = 0;
+        for (const w of weights) total += w;
+        let r = rand() * total;
+        for (let i = 0; i < candidates.length; i++) {
+            r -= weights[i];
+            if (r < 0) return { song: candidates[i], newCycle };
+        }
+        return { song: candidates[candidates.length - 1], newCycle };
+    }
+
+    /**
+     * In-order next: the first song in rotation after the current one in
+     * `ordered` (the library's display order). Wraps when `wrap` is set;
+     * otherwise null at the end. If the current song is not in `ordered`
+     * (filtered out), starts from the top.
+     */
+    function pickNextInOrder(ordered, isEligible, currentKey, wrap) {
+        const n = ordered.length;
+        if (!n) return null;
+        const start = ordered.findIndex((s) => s.key === currentKey);
+        for (let step = 1; step <= n; step++) {
+            const i = start + step;
+            if (i >= n && !wrap) return null;
+            const s = ordered[((i % n) + n) % n];
+            if (isEligible(s) && (s.key !== currentKey || n === 1)) return s;
+        }
+        return null;
+    }
+
+    /** Library order. sort: 'newest' | 'oldest' | 'title'. Returns a new array. */
+    function sortSongs(songs, sort) {
+        const by = songs.slice();
+        const t = (s) => { const v = Date.parse(s.created); return isNaN(v) ? 0 : v; };
+        if (sort === 'title') by.sort((a, b) => a.label.localeCompare(b.label));
+        else if (sort === 'oldest') by.sort((a, b) => t(a) - t(b) || a.label.localeCompare(b.label));
+        else by.sort((a, b) => t(b) - t(a) || a.label.localeCompare(b.label));
+        return by;
+    }
+
+    /** When a song became available: the later of when it was made and when it was added. */
+    function arrivedAt(song) {
+        const c = Date.parse(song.created), a = Date.parse(song.added);
+        const v = Math.max(isNaN(c) ? 0 : c, isNaN(a) ? 0 : a);
+        return v || 0;
+    }
+
+    /**
+     * Songs that arrived after `since` (ms), oldest first — the "new since
+     * your last listen" queue. No `since` (first visit) → none: everything
+     * is new to a first-time listener, so nothing jumps the line.
+     */
+    function newSince(songs, since) {
+        if (!since) return [];
+        return songs.filter((s) => arrivedAt(s) > since)
+                    .sort((a, b) => arrivedAt(a) - arrivedAt(b));
+    }
+
+    /**
+     * Filters for the new-song queue: the listening mode is skipped (a new
+     * song sits at the default rating, so a Favorites-only listener would
+     * otherwise never hear it), but 0 stars, unticked playlists and the
+     * explicit filter still apply.
+     */
+    function newQueueEligible(song, opts) {
+        if (opts.ratingOf(song.key) <= 0) return false;
+        if (opts.hideExplicit && song.explicit) return false;
+        if (!inSoundtrack(song, opts.soundtrack)) return false;
+        return inTickedPlaylist(song, opts.excludedPlaylists);
+    }
+
+    return { UNCATEGORIZED, arrivedAt, newSince, newQueueEligible, inRotation, inSoundtrack, inTickedPlaylist, newness, popularity, weight,
+             pickShuffle, pickNextInOrder, sortSongs };
+})();

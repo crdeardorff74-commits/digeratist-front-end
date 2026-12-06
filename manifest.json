@@ -1,0 +1,19 @@
+{
+    "name": "Digeratist: The Soundtracks",
+    "short_name": "Digeratist",
+    "description": "Every song from the Official Intelligence games, by Digeratist. Rate songs zero to three stars and listen to everything, or only your favorites.",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "any",
+    "background_color": "#07070f",
+    "theme_color": "#07070f",
+    "categories": ["music", "entertainment"],
+    "icons": [
+        { "src": "icons/icon-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+        { "src": "icons/icon-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+        { "src": "icons/icon-192x192-maskable.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+        { "src": "icons/icon-512x512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    ],
+    "prefer_related_applications": false
+}

@@ -115,6 +115,34 @@ svg { width: 1.4em; height: 1.4em; fill: currentColor; display: block; }
     border-radius: 0.6rem; object-fit: cover;
     box-shadow: 0 0.2rem 0.8rem rgba(0, 0, 0, 0.45);
 }
+/* The icon is a frame of Ryan at 16 as an extra in Die Hard 2. Hover (or
+   focus / tap on touch) shows a glass tooltip naming it (Ryan, 2026-12-06). */
+.brand-icon-wrap { position: relative; flex: none; display: block; border-radius: 0.6rem; }
+.brand-icon-wrap:focus { outline: none; }
+.brand-icon-wrap:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.icon-tip {
+    position: absolute; z-index: 30; top: calc(100% + 0.6rem); left: 0;
+    width: max-content; max-width: min(18rem, 80vw);
+    padding: 0.5rem 0.8rem; border-radius: 0.7rem;
+    background: var(--panel-strong); border: 1px solid var(--line);
+    -webkit-backdrop-filter: blur(1rem); backdrop-filter: blur(1rem);
+    box-shadow: 0 0.75rem 2rem rgba(0, 0, 0, 0.5);
+    font-size: 0.85rem; color: var(--muted); line-height: 1.35;
+    opacity: 0; transform: translateY(-0.3rem); pointer-events: none;
+    transition: opacity 0.18s var(--ease), transform 0.18s var(--ease);
+}
+.icon-tip::before {
+    content: ''; position: absolute; top: -0.35rem; left: 1.1rem;
+    width: 0.6rem; height: 0.6rem; transform: rotate(45deg);
+    background: var(--panel-strong); border-left: 1px solid var(--line); border-top: 1px solid var(--line);
+}
+.brand-icon-wrap:hover .icon-tip, .brand-icon-wrap:focus .icon-tip { opacity: 1; transform: none; }
+.tip-movie {
+    display: block; margin-top: 0.1rem;
+    font-family: 'Bebas Neue', system-ui, sans-serif; font-size: 1.45rem; letter-spacing: 0.04em; line-height: 1.05;
+    background: linear-gradient(90deg, #f1f0ff, #bfe9ff);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+}
 .brand { display: flex; flex-direction: column; line-height: 1.05; min-width: 0; }
 .brand-main {
     font-family: 'Bebas Neue', system-ui, sans-serif;

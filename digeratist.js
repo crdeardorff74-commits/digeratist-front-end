@@ -414,6 +414,9 @@ const UI = (() => {
         $('brandMain').textContent = parts[0];
         $('brandSub').textContent = parts.slice(1).join(': ');
         queueFitBrandSub();
+        // The icon's tooltip: the film's title in the app title's font.
+        const [before, after = ''] = I18n.t('brand.iconTip').split('{movie}');
+        $('iconTip').innerHTML = `${esc(before)}<span class="tip-movie">Die Hard 2: Die Harder</span>${esc(after)}`;
         I18n.applyTranslations();
         // "Stats off" shows when this browser has opted out (?track=false, or
         // a dev host), so the installed app can confirm it isn't counting you.

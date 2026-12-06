@@ -254,8 +254,7 @@ const UI = (() => {
         $('catList').innerHTML = cats.map((c) => `
             <label class="cat">
                 <input type="checkbox" data-cat="${esc(c.id)}" ${excluded.has(c.id) ? '' : 'checked'}>
-                <span class="cat-name">${linkifyGames(esc(c.name))}</span>
-                <span class="muted">${c.count}</span>
+                <span class="cat-name"><span class="cat-label">${linkifyGames(esc(c.name))}</span><span class="cat-count">(${c.count})</span></span>
             </label>`).join('');
         const ticked = cats.filter((c) => !excluded.has(c.id)).length;
         $('catSummary').textContent = `(${ticked}/${cats.length})`;

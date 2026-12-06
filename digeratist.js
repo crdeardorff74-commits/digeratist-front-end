@@ -304,12 +304,17 @@ const UI = (() => {
             const eligible = Player.isEligible(s);
             if (eligible) inRotation++;
             // The list shows what the playlist / explicit filters let through
-            // (the explicit setting shows one song of each explicit/clean pair),
-            // including songs the listening mode leaves out (dimmed), so they
-            // can still be found and re-rated.
+            // (the explicit setting shows one song of each explicit/clean pair).
             if (!Queue.inTickedPlaylist(s, excluded) || !Queue.explicitOk(s, hideExplicit) || !Queue.inSoundtrack(s, soundtrack)) continue;
             if (term && !s.label.toLowerCase().includes(term)) continue;
             const isCur = current && current.key === s.key;
+            // Songs the listening mode leaves out are hidden (Ryan, 2026-12-06:
+            // Favorites should list only favorites). Shown dimmed anyway:
+            //  - the current song, so it's always in the list;
+            //  - every match while searching, so any song can be found and re-rated;
+            //  - ⊘ songs in Everything mode, the one place they can be un-marked.
+            const never = Ratings.get(s.key) <= 0;
+            if (!eligible && !isCur && !term && !(never && Settings.read('mode') === 1)) continue;
             const thumb = s.cover
                 ? `<img class="thumb" src="${esc(s.cover)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'thumb ph',style:'--hue:${hueFor(s.key)}'}))">`
                 : `<span class="thumb ph" style="--hue:${hueFor(s.key)}"></span>`;

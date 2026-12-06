@@ -51,6 +51,18 @@ const Settings = (() => {
 
     function onChange(fn) { listeners.push(fn); }
 
+    // A setting changed in another window of the app: settings are read
+    // live from storage, so only the screen needs telling (mode buttons,
+    // list, shuffle state). Position / queue bookkeeping isn't forwarded.
+    try {
+        window.addEventListener('storage', (e) => {
+            if (!e.key || !e.key.startsWith(PREFIX)) return;
+            const name = e.key.slice(PREFIX.length);
+            if (!(name in DEFAULTS) || /^last|^newQueue$/.test(name)) return;
+            for (const fn of listeners) fn(name, read(name));
+        });
+    } catch (e) {}
+
     // ── Popup ──────────────────────────────────────────────────────
     function openPopup() {
         const vol = document.getElementById('settingVolume');

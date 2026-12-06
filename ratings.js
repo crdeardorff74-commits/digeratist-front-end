@@ -68,6 +68,18 @@ const Ratings = (() => {
 
     function onChange(fn) { listeners.push(fn); }
 
+    // Another window of the app (a browser tab beside the installed app)
+    // changed the ratings: reload them here too. Without this, each window
+    // kept the ratings it started with, so one could still play a song the
+    // other had re-rated out of the listening mode.
+    try {
+        window.addEventListener('storage', (e) => {
+            if (e.key !== KEY && e.key !== null) return;
+            load();
+            for (const fn of listeners) fn(null, null);
+        });
+    } catch (e) {}
+
     load();
     return { get, set, resetAll, flush, onChange };
 })();

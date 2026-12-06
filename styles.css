@@ -81,12 +81,21 @@ svg { width: 1.4em; height: 1.4em; fill: currentColor; display: block; }
     gap: 0.75rem;
     padding: 0.75rem var(--gap);
 }
+.brand-wrap { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
+.brand-icon {
+    flex: none; width: clamp(2.6rem, 2.1rem + 1.6vw, 3.4rem); aspect-ratio: 1;
+    border-radius: 0.6rem; object-fit: cover;
+    box-shadow: 0 0.2rem 0.8rem rgba(0, 0, 0, 0.45);
+}
 .brand { display: flex; flex-direction: column; line-height: 1.05; min-width: 0; }
 .brand-main {
     font-size: clamp(1.2rem, 1rem + 1.2vw, 1.75rem);
     font-weight: 800; letter-spacing: 0.04em;
     background: linear-gradient(90deg, var(--accent), var(--accent-2));
     -webkit-background-clip: text; background-clip: text; color: transparent;
+    /* The gradient only paints inside this box, and .brand's tight 1.05 line
+       height ended it above the "g"'s descender, cutting the tail off. */
+    line-height: 1.25; padding-bottom: 0.05em;
 }
 .brand-sub { font-size: 0.8em; font-weight: 500; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
 .top-actions { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; justify-content: flex-end; }

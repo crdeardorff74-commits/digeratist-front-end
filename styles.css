@@ -109,15 +109,25 @@ svg { width: 1.4em; height: 1.4em; fill: currentColor; display: block; }
     gap: 0.75rem;
     padding: 0.75rem var(--gap);
 }
-.brand-wrap { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
+.brand-wrap {
+    display: flex; align-items: center; gap: 0.7rem; min-width: 0;
+    /* Title and subtitle sizes, shared so the icon can match their height. */
+    --title-size: clamp(1.8rem, 1.45rem + 1.7vw, 2.6rem);
+    --sub-base: clamp(0.7rem, 0.6rem + 0.45vw, 0.95rem);
+}
 .brand-icon {
-    flex: none; width: clamp(2.6rem, 2.1rem + 1.6vw, 3.4rem); aspect-ratio: 1;
+    /* As tall as the lettering: from the top of DIGERATIST's capitals to the
+       baseline of THE SOUNDTRACKS (Ryan, 2026-12-06). Worked from the fonts'
+       metrics: Bebas Neue caps start 0.15em into its 1.1 line, and the
+       subtitle's baseline sits ~0.14em above its line's bottom. */
+    display: block;
+    flex: none; width: calc(var(--title-size) + var(--sub-base) * 0.67); aspect-ratio: 1;
     border-radius: 0.6rem; object-fit: cover;
     box-shadow: 0 0.2rem 0.8rem rgba(0, 0, 0, 0.45);
 }
 /* The icon is a frame of Ryan at 16 as an extra in Die Hard 2. Hover (or
    focus / tap on touch) shows a glass tooltip naming it (Ryan, 2026-12-06). */
-.brand-icon-wrap { position: relative; flex: none; display: block; border-radius: 0.6rem; }
+.brand-icon-wrap { position: relative; flex: none; display: block; border-radius: 0.6rem; align-self: flex-start; margin-top: calc(var(--title-size) * 0.15); }
 .brand-icon-wrap:focus { outline: none; }
 .brand-icon-wrap:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
 .icon-tip {
@@ -146,7 +156,7 @@ svg { width: 1.4em; height: 1.4em; fill: currentColor; display: block; }
 .brand { display: flex; flex-direction: column; line-height: 1.05; min-width: 0; }
 .brand-main {
     font-family: 'Bebas Neue', system-ui, sans-serif;
-    font-size: clamp(1.8rem, 1.45rem + 1.7vw, 2.6rem);
+    font-size: var(--title-size);
     font-weight: 400; letter-spacing: 0.06em;
     /* Ice white, a faint cool shift across the word. */
     background: linear-gradient(90deg, #f1f0ff, #bfe9ff);
@@ -162,9 +172,8 @@ svg { width: 1.4em; height: 1.4em; fill: currentColor; display: block; }
     /* 15% taller than the earlier size, and pulled up by the same amount so
        the title block keeps its height (Ryan, 2026-12-06). The width is still
        matched to the title by fitBrandSub(), which compresses it more. */
-    --sub-base: clamp(0.7rem, 0.6rem + 0.45vw, 0.95rem);
     font-size: calc(var(--sub-base) * 1.15);
-    margin-top: calc(var(--sub-base) * -0.15);
+    margin-top: calc(var(--sub-base) * -0.4);   /* tighter under the title (Ryan, 2026-12-06) */
     font-weight: 500; color: var(--accent-2); letter-spacing: 0.12em; text-transform: uppercase;
     /* Stretched to the title's width by fitBrandSub() (digeratist.js). */
     white-space: nowrap; width: max-content; align-self: flex-start;
@@ -411,9 +420,9 @@ select option { background: var(--panel-strong); }
 .lib-count { font-size: 0.82em; color: var(--muted); }
 
 /* The song list takes the room that's left and shrinks first when Playlists
-   opens; only below about four rows does the whole panel scroll instead
+   opens; only below about two rows does the whole panel scroll instead
    (Ryan, 2026-12-06: a 16rem floor put a second scrollbar on the panel). */
-.song-list { list-style: none; overflow-y: auto; flex: 1 0 auto; height: 0; min-height: min(14rem, 24dvh); margin: 0 -0.4rem; padding: 0 0.4rem; overscroll-behavior: contain; }
+.song-list { list-style: none; overflow-y: auto; flex: 1 0 auto; height: 0; min-height: min(7rem, 15dvh); margin: 0 -0.4rem; padding: 0 0.4rem; overscroll-behavior: contain; }
 .song {
     display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.7rem;
     padding: 0.45rem 0.5rem; border-radius: 0.7rem;

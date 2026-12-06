@@ -65,8 +65,10 @@ body {
 button, select, input { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: none; }
 a { color: var(--accent-2); }
-.game-link { color: inherit; text-decoration: underline; text-decoration-color: var(--accent-2); text-underline-offset: 0.15em; }
-.game-link:hover { color: var(--accent-2); }
+/* Text and underline share one colour (Ryan, 2026-12-06). Checkbox labels
+   are plain text, not links: a tap there should tick the box. */
+.game-link { color: var(--accent-2); text-decoration: underline; text-underline-offset: 0.15em; }
+.game-link:hover { color: var(--text); }
 svg { width: 1.4em; height: 1.4em; fill: currentColor; display: block; }
 .muted { color: var(--muted); }
 .hint { color: var(--muted); font-size: 0.85em; line-height: 1.4; }

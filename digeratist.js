@@ -410,7 +410,10 @@ const UI = (() => {
         $('brandSub').textContent = parts.slice(1).join(': ');
         queueFitBrandSub();
         I18n.applyTranslations();
-        $('versionLine').textContent = `${PROJECT_NAME} v${PAGE_VERSION}`;
+        // "Stats off" shows when this browser has opted out (?track=false, or
+        // a dev host), so the installed app can confirm it isn't counting you.
+        $('versionLine').textContent = `${PROJECT_NAME} v${PAGE_VERSION}` +
+            (Tracking.enabled() ? '' : ` · ${I18n.t('settings.trackingOff')}`);
         renderNowPlaying();
         renderTransport();
         if (catalogReady) renderLibrary();

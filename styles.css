@@ -5,6 +5,15 @@
  * outlines and shadow offsets.
  */
 
+/* Title font (Ryan's pick, 2026-12-06). Bundled rather than loaded from
+   Google so the installed app shows it offline; latin subset only, which is
+   all the title needs. SIL Open Font License: fonts/OFL.txt ships with it. */
+@font-face {
+    font-family: 'Bebas Neue';
+    font-style: normal; font-weight: 400; font-display: swap;
+    src: url('fonts/BebasNeue-latin.woff2') format('woff2');
+}
+
 :root {
     --bg: #07070f;
     --panel: rgba(18, 16, 34, 0.62);
@@ -89,15 +98,17 @@ svg { width: 1.4em; height: 1.4em; fill: currentColor; display: block; }
 }
 .brand { display: flex; flex-direction: column; line-height: 1.05; min-width: 0; }
 .brand-main {
-    font-size: clamp(1.2rem, 1rem + 1.2vw, 1.75rem);
-    font-weight: 800; letter-spacing: 0.04em;
-    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    font-family: 'Bebas Neue', system-ui, sans-serif;
+    font-size: clamp(1.8rem, 1.45rem + 1.7vw, 2.6rem);
+    font-weight: 400; letter-spacing: 0.06em;
+    /* Ice white, a faint cool shift across the word. */
+    background: linear-gradient(90deg, #f1f0ff, #bfe9ff);
     -webkit-background-clip: text; background-clip: text; color: transparent;
-    /* The gradient only paints inside this box, and .brand's tight 1.05 line
-       height ended it above the "g"'s descender, cutting the tail off. */
-    line-height: 1.25; padding-bottom: 0.05em;
+    /* The gradient only paints inside this box: keep it taller than the
+       glyphs (the system-font fallback has a descending "g"). */
+    line-height: 1.1; padding-bottom: 0.05em;
 }
-.brand-sub { font-size: 0.8em; font-weight: 500; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+.brand-sub { font-size: 0.8em; font-weight: 500; color: var(--accent-2); letter-spacing: 0.12em; text-transform: uppercase; }
 .top-actions { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; justify-content: flex-end; }
 
 .pill {

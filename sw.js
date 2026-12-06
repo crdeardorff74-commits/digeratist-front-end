@@ -3,7 +3,7 @@
 // refresh loop). /release and /rel bump both together.
 importScripts('/config.js');
 
-const APP_VERSION = '0.05';
+const APP_VERSION = '0.06';
 const CACHE_NAME = `${PROJECT_SLUG}-v${APP_VERSION}`;
 
 const CORE_ASSETS = [
@@ -26,6 +26,7 @@ const CORE_ASSETS = [
     '/favicon.ico',
     '/icons/icon-192x192.png',
     '/icons/icon-512x512.png',
+    '/fonts/BebasNeue-latin.woff2',
 ];
 
 self.addEventListener('install', (event) => {

@@ -483,17 +483,25 @@ select option { background: var(--panel-strong); }
     /* Square, as tall as the space under the top bar allows. */
     .cover-wrap {
         grid-column: 1; grid-row: 1 / span 6;
-        width: max(8rem, min(42vw, calc(100dvh - 8.5rem)));
+        width: max(8rem, min(42vw, calc(100dvh - 9.5rem)));
     }
     .now > :not(.cover-wrap) { grid-column: 2; }
-    .np-sub { margin-top: 0.2rem; line-height: 1.4; }
-    .rating-lg .r-btn { font-size: 1.6rem; }
-    .rating-lg .r-never { font-size: 1.3rem; }
-    .play-btn { width: 3.4rem; height: 3.4rem; }
-    .play-btn svg { width: 1.7rem; height: 1.7rem; }
+    /* Everything on the right is compact so the column is no taller than
+       the cover (it was cropped at the bottom, Ryan 2026-12-06). */
+    .now { row-gap: 0.3rem; }
+    .np-title { font-size: clamp(1rem, 0.85rem + 0.8vw, 1.25rem); }
+    .np-sub { margin-top: 0.15rem; line-height: 1.35; font-size: 0.8em; }
+    .rating-lg .r-btn { font-size: 1.35rem; }
+    .rating-lg .r-never { font-size: 1.1rem; }
+    .rating-hint { display: none; }
+    .transport { gap: 0.4rem; }
+    .transport .icon-btn { width: 2.2rem; height: 2.2rem; }
+    .transport .icon-btn svg { width: 1.3rem; height: 1.3rem; }
+    .play-btn { width: 2.9rem; height: 2.9rem; }
+    .play-btn svg { width: 1.5rem; height: 1.5rem; }
     .status:empty { min-height: 0; }
     /* The Playlists button stays on screen, right under the controls. */
-    .library-toggle { margin-top: 0; padding: 0.5em 1.2em; }
+    .library-toggle { margin-top: 0; padding: 0.35em 1em; font-size: 0.85em; }
     .library { height: 92dvh; }
 }
 

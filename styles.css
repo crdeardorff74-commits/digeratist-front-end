@@ -62,6 +62,23 @@ body {
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 [hidden] { display: none !important; }
+
+/* Scrollbars: a slim glass track with a pink-to-violet thumb, matching the
+   play button (Ryan, 2026-12-06: the default white bar clashed). Chromium and
+   Safari use the ::-webkit-scrollbar rules; Firefox the standard properties. */
+::-webkit-scrollbar { width: 0.55rem; height: 0.55rem; }
+::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.04); border-radius: 999em; }
+::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, rgba(255, 61, 154, 0.75), rgba(180, 77, 255, 0.75));
+    border-radius: 999em;
+    border: 2px solid transparent; background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, var(--accent), #b44dff); background-clip: padding-box; }
+::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-button { display: none; }
+@supports not selector(::-webkit-scrollbar) {
+    * { scrollbar-width: thin; scrollbar-color: rgba(255, 61, 154, 0.7) rgba(255, 255, 255, 0.04); }
+}
 button, select, input { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: none; }
 a { color: var(--accent-2); }

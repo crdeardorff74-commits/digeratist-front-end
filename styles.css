@@ -632,3 +632,33 @@ select option { background: var(--panel-strong); }
 .lyrics.untimed .ly { color: var(--text); cursor: default; }
 .ly-msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .ly, .lyrics { transition: none; } }
+
+/* Wide screens: the lyrics go beside the cover instead of over it (Ryan,
+   2026-12-07). Only in the two-column layout, and only when the now-playing
+   panel has room for a column of text next to the cover. The lyrics box
+   stays inside the cover's wrapper (one DOM for both looks): the wrapper
+   keeps a right margin as wide as the lyrics column, so cover + lyrics
+   centre together, and the box is placed just past the cover's edge. */
+.now { container: now / inline-size; }
+@media (min-width: 56rem) and (min-height: 32.01rem) {
+    @container now (min-width: 40rem) {
+        .cover-wrap.has-lyrics {
+            --ly-gap: 1.75rem;
+            --ly-w: min(28rem, calc(100cqw - min(100cqw, 22rem, 42dvh) - var(--ly-gap)));
+            overflow: visible;
+            margin-right: calc(var(--ly-w) + var(--ly-gap));
+        }
+        .cover-wrap.has-lyrics .cover,
+        .cover-wrap.has-lyrics .cover-ph { border-radius: inherit; }
+        .cover-wrap.has-lyrics .lyrics {
+            inset: 0 auto 0 calc(100% + var(--ly-gap));
+            width: var(--ly-w);
+            padding: 0 0.25rem;
+            background: none;
+            -webkit-backdrop-filter: none; backdrop-filter: none;
+            text-align: left;
+        }
+        .cover-wrap.has-lyrics .ly { transform-origin: left center; }
+        .cover-wrap.has-lyrics .ly-msg { place-items: center start; }
+    }
+}

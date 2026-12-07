@@ -514,6 +514,10 @@ const UI = (() => {
         btn.hidden = !has;
         btn.classList.toggle('on', on);
         btn.setAttribute('aria-pressed', String(on));
+        // Wide screens set the lyrics beside the cover (styles.css); the room
+        // stays kept while the song is paused or in its intro, so the cover
+        // doesn't slide back and forth.
+        $('coverWrap').classList.toggle('has-lyrics', on);
         if (!on) { box.hidden = true; lyricsFor = null; lyricsLines = null; return; }
         const wasHidden = box.hidden;
         box.hidden = !Player.isPlaying();

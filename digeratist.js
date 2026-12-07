@@ -577,6 +577,19 @@ const UI = (() => {
         window.addEventListener('load', () => {
             navigator.serviceWorker.register('sw.js').then((reg) => {
                 if (reg.active) reg.active.postMessage({ type: 'GET_VERSION' });
+                // Ask for a new sw.js every 30 s while the window is visible,
+                // and at once on coming back to it. A changed one installs and
+                // sends SW_UPDATED, and onUpdate above takes it from there.
+                let last = Date.now();
+                const check = () => {
+                    if (document.hidden || handled) return;
+                    last = Date.now();
+                    reg.update().catch(() => {});   // offline: next round
+                };
+                setInterval(check, AppConfig.UPDATE_POLL_MS);
+                document.addEventListener('visibilitychange', () => {
+                    if (!document.hidden && Date.now() - last > AppConfig.UPDATE_POLL_MS) check();
+                });
             }).catch(() => {});
         });
     }

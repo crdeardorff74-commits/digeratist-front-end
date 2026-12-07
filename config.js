@@ -20,6 +20,10 @@ const AppConfig = {
     // someone listens). It asks for a small fingerprint and fetches the full
     // catalogue only when that changes (Ryan, 2026-12-07).
     CATALOG_POLL_MS: 30000,
+    // How often an open app asks for a new version (sw.js, a few KB). The
+    // browser only checks by itself on a page load, so a window left open
+    // would otherwise never hear of one (Ryan, 2026-12-07).
+    UPDATE_POLL_MS: 30000,
     // Canonical public URL: share links point here, never at location.href.
     SHARE_URL: 'https://digeratist.official-intelligence.art/',
     SUNO_PROFILE_URL: 'https://suno.com/@digeratist',

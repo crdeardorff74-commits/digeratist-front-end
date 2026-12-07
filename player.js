@@ -143,6 +143,27 @@ const Player = (() => {
         if (last && Ratings.get(last.key) > 0) cue(last, Settings.read('lastPosition'));
     }
 
+    /**
+     * Reloading for an update mid-song (Ryan, 2026-12-07): snapshot() is
+     * taken just before the reload and resume() picks the same song up at
+     * the same second afterwards, playing again if it was playing. Browsers
+     * may refuse to start audio by themselves after a reload (no tap on the
+     * new page yet); then the song simply waits, cued, on Play.
+     */
+    function snapshot() {
+        return current ? { key: current.key, t: audio.currentTime || 0, detour: currentIsDetour, playing: !audio.paused } : null;
+    }
+    function resume(snap) {
+        const song = snap && Catalog.get(snap.key);
+        if (!song || current) return false;
+        load(song, snap.t, snap.detour);
+        if (snap.playing) {
+            const p = audio.play();
+            if (p && p.catch) p.catch(() => emit(stateListeners));
+        }
+        return true;
+    }
+
     function play(song) {
         if (song && (!current || song.key !== current.key || stopped)) {
             if (current) pushHistory(current.key);
@@ -339,7 +360,7 @@ const Player = (() => {
     }
 
     return {
-        init, cue, cueStartup, play, pause, toggle, next, prev, seek, reconsider,
+        init, cue, cueStartup, snapshot, resume, play, pause, toggle, next, prev, seek, reconsider,
         refreshNewQueue, newQueueLength, isEligible, pool, ordered,
         current: () => current,
         playedThisSession: () => playedThisSession.size,

@@ -590,7 +590,11 @@ const UI = (() => {
                 return;
             }
             toast(I18n.tDevice('update.ready'), 0);
-            $('toast').onclick = () => location.reload();
+            // Carry the song across the reload: same song, same second.
+            $('toast').onclick = () => {
+                try { sessionStorage.setItem(RESUME_KEY, JSON.stringify(Player.snapshot())); } catch (e) {}
+                location.reload();
+            };
         };
         navigator.serviceWorker.addEventListener('message', (e) => {
             if (e.data && (e.data.type === 'SW_UPDATED' || e.data.type === 'SW_VERSION')) onUpdate(e.data.version);
@@ -616,11 +620,23 @@ const UI = (() => {
     }
 
     // ── Catalogue arrival ──────────────────────────────────────────
+    // The song that was playing when the update toast was tapped (above).
+    const RESUME_KEY = PROJECT_SLUG + '_resumeAfterUpdate';
+    function resumeAfterUpdate() {
+        let snap = null;
+        try {
+            snap = JSON.parse(sessionStorage.getItem(RESUME_KEY) || 'null');
+            sessionStorage.removeItem(RESUME_KEY);   // once only
+        } catch (e) {}
+        if (snap) Player.resume(snap);
+    }
+
     function onCatalog() {
         catalogReady = true;
         catalogFailed = false;
         const before = Player.newQueueLength();
         Player.refreshNewQueue();
+        resumeAfterUpdate();
         Player.cueStartup();
         renderLibrary();
         renderNowPlaying();

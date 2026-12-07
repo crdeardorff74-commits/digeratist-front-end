@@ -16,6 +16,10 @@ const AppConfig = {
     API: 'https://official-intelligence-api.onrender.com',
     // Shared static audio host (oi-music). Every song is in one flat folder.
     MUSIC_BASE_URL: 'https://music.official-intelligence.art/Music/',
+    // How often an open app checks for catalogue changes (a song added while
+    // someone listens). It asks for a small fingerprint and fetches the full
+    // catalogue only when that changes (Ryan, 2026-12-07).
+    CATALOG_POLL_MS: 30000,
     // Canonical public URL: share links point here, never at location.href.
     SHARE_URL: 'https://digeratist.official-intelligence.art/',
     SUNO_PROFILE_URL: 'https://suno.com/@digeratist',

@@ -11,8 +11,10 @@ const Catalog = (() => {
     let songs = [];
     let playlists = [];
     let byKey = new Map();
+    let stamp = null;   // the API's catalogue fingerprint for what's applied
 
     function apply(data) {
+        stamp = data.stamp || null;
         songs = (data.songs || []).filter((s) => s && s.key && s.filename);
         playlists = data.playlists || [];
         byKey = new Map(songs.map((s) => [s.key, s]));
@@ -39,10 +41,22 @@ const Catalog = (() => {
         return json !== previous;
     }
 
+    /**
+     * Resolves true when the API's fingerprint differs from the applied
+     * catalogue's: something changed, so refresh(). A catalogue from before
+     * the API sent a fingerprint counts as changed once, to pick one up.
+     */
+    async function changed() {
+        const res = await fetch(AppConfig.API + '/api/digeratist/catalog/stamp', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        return !!data.stamp && data.stamp !== stamp;
+    }
+
     function audioUrl(song) { return AppConfig.MUSIC_BASE_URL + encodeURIComponent(song.filename); }
 
     return {
-        readCache, refresh, audioUrl,
+        readCache, refresh, changed, audioUrl,
         all: () => songs,
         playlists: () => playlists,
         get: (key) => byKey.get(key) || null,

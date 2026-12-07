@@ -328,7 +328,10 @@ const Player = (() => {
     }
 
     function init() {
-        sessionSince = Settings.read('lastPlayedAt');
+        // A first-time listener has no last play: then "new" means added
+        // after they opened the app (the catalogue is polled while it's
+        // open), never the whole back catalogue.
+        sessionSince = Settings.read('lastPlayedAt') || Date.now();
         applyVolume();
         initMediaSession();
     }

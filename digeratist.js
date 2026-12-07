@@ -314,7 +314,7 @@ const UI = (() => {
         const all = Player.ordered();
         const term = ($('search').value || '').trim().toLowerCase();
         const current = Player.current();
-        let inRotation = 0;
+        let inRotation = 0, neverCount = 0;
         const rows = [];
         const excluded = new Set(Settings.readJson('excludedPlaylists'));
         const hideExplicit = Settings.read('hideExplicit');
@@ -325,6 +325,7 @@ const UI = (() => {
             // The list shows what the playlist / explicit filters let through
             // (the explicit setting shows one song of each explicit/clean pair).
             if (!Queue.inTickedPlaylist(s, excluded) || !Queue.explicitOk(s, hideExplicit) || !Queue.inSoundtrack(s, soundtrack)) continue;
+            if (Ratings.get(s.key) <= 0) neverCount++;
             if (term && !s.label.toLowerCase().includes(term)) continue;
             const isCur = current && current.key === s.key;
             // Songs the listening mode leaves out are hidden (Ryan, 2026-12-06:
@@ -352,7 +353,11 @@ const UI = (() => {
         // one of the two can ever play, so with everything in play it reads
         // "270 of 270", not "of 271" (Ryan, 2026-12-06).
         const total = all.filter((s) => Queue.explicitOk(s, hideExplicit)).length;
-        $('libCount').textContent = I18n.t('list.count', { n: inRotation, total });
+        // Say how many the ⊘ rating keeps out: in Everything mode with every
+        // playlist ticked it's the only reason a song is missing, and the bare
+        // "269 of 270" read as a bug (Ryan, 2026-12-07).
+        $('libCount').textContent = I18n.t('list.count', { n: inRotation, total })
+            + (neverCount ? ' · ' + I18n.t('list.never', { n: neverCount }) : '');
         $('openLibraryCount').textContent = `(${inRotation})`;
         renderStatus();
     }
@@ -610,6 +615,31 @@ const UI = (() => {
             .then((changed) => { if (changed || !hadCache) onCatalog(); })
             .catch(() => { if (!hadCache) { catalogFailed = true; renderNowPlaying(); renderStatus(); } });
         Ratings.flush();
+        initCatalogPoll();
+    }
+
+    // ── Catalogue polling ──────────────────────────────────────────
+    // A song added while the app is open reaches it within 30 s: the new-song
+    // queue picks it up and it plays next (Ryan, 2026-12-07). Only while the
+    // window is visible, plus at once on coming back to it; offline or a
+    // cold API just skips a round.
+    function initCatalogPoll() {
+        let busy = false, last = Date.now();
+        async function check() {
+            if (busy || document.hidden || !catalogReady) return;
+            busy = true;
+            last = Date.now();
+            try {
+                if (await Catalog.changed() && await Catalog.refresh()) onCatalog();
+            } catch (e) {
+            } finally {
+                busy = false;
+            }
+        }
+        setInterval(check, AppConfig.CATALOG_POLL_MS);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && Date.now() - last > AppConfig.CATALOG_POLL_MS) check();
+        });
     }
 
     return { boot, openOverlay, refreshText, toast };

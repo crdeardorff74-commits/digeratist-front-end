@@ -664,7 +664,9 @@ select option { background: var(--panel-strong); }
         .cover-wrap.has-lyrics .lyrics {
             inset: 0 auto 0 calc(100% + var(--ly-gap));
             width: var(--ly-w);
-            padding: 0 0.25rem;
+            /* Room on the right for the sung line's 1.06 scale, which grows
+               rightward from the left edge (it was clipped, Ryan 2026-12-07). */
+            padding: 0 calc(var(--ly-w) * 0.07 + 0.25rem) 0 0.25rem;
             background: none;
             -webkit-backdrop-filter: none; backdrop-filter: none;
             text-align: left;

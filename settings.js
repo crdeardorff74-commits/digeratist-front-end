@@ -18,6 +18,7 @@ const Settings = (() => {
         volume: 1,
         muted: false,
         hideExplicit: false,
+        showLyrics: false,             // lyrics over the cover, for songs that have them
         sort: 'newest',                // 'newest' | 'oldest' | 'title'
         excludedPlaylists: '[]',       // JSON array of UNticked playlist ids
         lastSong: '',

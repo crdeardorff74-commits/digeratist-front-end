@@ -592,3 +592,41 @@ select option { background: var(--panel-strong); }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ── Lyrics over the cover (2026-12-07) ────────────────────────── */
+.lyrics-btn {
+    position: absolute; right: 0.6rem; bottom: 0.6rem; z-index: 2;
+    width: 2.3rem; height: 2.3rem;
+    background: rgba(0, 0, 0, 0.5); color: #fff;
+    -webkit-backdrop-filter: blur(0.4rem); backdrop-filter: blur(0.4rem);
+}
+.lyrics-btn:hover { background: rgba(0, 0, 0, 0.7); }
+.lyrics-btn.on { background: var(--accent-2); color: var(--bg); }
+.lyrics-btn svg { width: 1.3rem; height: 1.3rem; }
+.lyrics {
+    position: absolute; inset: 0; z-index: 1;
+    overflow-y: auto; overscroll-behavior: contain;
+    padding: 0 1rem;
+    background: rgba(8, 8, 14, 0.74);
+    -webkit-backdrop-filter: blur(0.75rem); backdrop-filter: blur(0.75rem);
+    scrollbar-width: none;
+    /* Lines fade in and out at the top and bottom edges. */
+    -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent);
+    mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent);
+}
+.lyrics::-webkit-scrollbar { display: none; }
+.ly-pad { height: 40%; }
+.ly {
+    margin: 0.4em 0;
+    font-size: clamp(0.95rem, 0.8rem + 0.6vw, 1.2rem); font-weight: 700; line-height: 1.3;
+    color: rgba(241, 240, 255, 0.4);
+    cursor: pointer;
+    transition: color 0.3s, transform 0.3s;
+    overflow-wrap: anywhere;
+}
+.ly:hover { color: rgba(241, 240, 255, 0.7); }
+.ly.now { color: var(--text); transform: scale(1.06); }
+.ly-gap { height: 0.9em; margin: 0; }
+.lyrics.untimed .ly { color: var(--text); cursor: default; }
+.ly-msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .ly { transition: none; } }

@@ -28,6 +28,7 @@ const ControlsConfig = (() => {
         'm':           'mute',
         's':           'shuffle',
         'r':           'repeat',
+        'y':           'lyrics',
         'code:Digit0': 'rate0',
         'code:Digit1': 'rate1',
         'code:Digit2': 'rate2',

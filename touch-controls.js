@@ -25,8 +25,8 @@ const TouchControls = (() => {
             const dx = t.clientX - x0, dy = t.clientY - y0;
             const min = MIN_DIST_REM * remPx();
             if (Date.now() - t0 > MAX_TIME_MS) return;
-            if (Math.abs(dx) > min && Math.abs(dx) > Math.abs(dy) * 1.5) onSwipeFn(dx < 0 ? 'left' : 'right');
-            else if (Math.abs(dy) > min && Math.abs(dy) > Math.abs(dx) * 1.5) onSwipeFn(dy < 0 ? 'up' : 'down');
+            if (Math.abs(dx) > min && Math.abs(dx) > Math.abs(dy) * 1.5) onSwipeFn(dx < 0 ? 'left' : 'right', e);
+            else if (Math.abs(dy) > min && Math.abs(dy) > Math.abs(dx) * 1.5) onSwipeFn(dy < 0 ? 'up' : 'down', e);
         }, { passive: true });
     }
 
@@ -36,7 +36,10 @@ const TouchControls = (() => {
             if (dir === 'left') handlers.next();
             else if (dir === 'right') handlers.prev();
         });
-        onSwipe(document.getElementById('nowPlaying'), (dir) => { if (dir === 'up') handlers.openLibrary(); });
+        // Not from the lyrics: a swipe up there scrolls them.
+        onSwipe(document.getElementById('nowPlaying'), (dir, e) => {
+            if (dir === 'up' && !e.target.closest('#lyrics')) handlers.openLibrary();
+        });
         const grip = document.getElementById('sheetGrip');
         const head = document.querySelector('.lib-head');
         for (const el of [grip, head]) onSwipe(el, (dir) => { if (dir === 'down') handlers.closeLibrary(); });

@@ -16,7 +16,7 @@
     <link rel="preload" href="fonts/BebasNeue-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="apple-touch-icon" href="icons/icon-192x192.png">
     <link rel="stylesheet" href="styles.css">
-    <script>var PAGE_VERSION = '0.36';</script>
+    <script>var PAGE_VERSION = '0.37';</script>
 </head>
 <body>
     <div id="backdrop" class="backdrop" aria-hidden="true"></div>
@@ -55,6 +55,10 @@
                 <div id="coverPh" class="cover-ph" aria-hidden="true">♪</div>
                 <img id="cover" class="cover" alt="">
                 <div id="newBadge" class="new-badge" hidden data-i18n="song.new"></div>
+                <div id="lyrics" class="lyrics" hidden></div>
+                <button id="lyricsBtn" class="icon-btn lyrics-btn" hidden aria-pressed="false" data-i18n-attr="aria-label:btn.lyrics,title:btn.lyrics">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v2H4zm0 4h16v2H4zm0 4h10v2H4zm0 4h7v2H4zm13.5-3.5a2.5 2.5 0 1 0 2.5 2.5V12h2v-2h-3v4.04a2.5 2.5 0 0 0-1.5-.54z"/></svg>
+                </button>
             </div>
 
             <div class="np-meta">
@@ -205,6 +209,7 @@
     <script src="ratings.js"></script>
     <script src="queue.js"></script>
     <script src="player.js"></script>
+    <script src="lyrics.js"></script>
     <script src="share.js"></script>
     <script src="controls-config.js"></script>
     <script src="touch-controls.js"></script>

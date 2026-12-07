@@ -495,6 +495,75 @@ const UI = (() => {
     }
 
     // ── Controls ───────────────────────────────────────────────────
+    // ── Lyrics over the cover (Ryan, 2026-12-07) ─────────────────────
+    // The button shows for songs that have lyrics; on, they cover the art and
+    // the line being sung lights up and is kept in view. Scrolling them by
+    // hand pauses the following for a few seconds; tapping a line jumps the
+    // song there. Words-only songs (no timings yet) just scroll.
+    const LYRICS_HOLD_MS = 4000;
+    let lyricsFor = null, lyricsLines = null, lyricsIdx = -1, lyricsHold = 0;
+
+    function renderLyrics(refetch) {
+        const cur = Player.current();
+        // The catalogue's copy: its lyrics flag is current after a refresh.
+        const song = cur && (Catalog.get(cur.key) || cur);
+        const has = !!(song && song.lyrics);
+        const on = has && Settings.read('showLyrics');
+        const btn = $('lyricsBtn'), box = $('lyrics');
+        btn.hidden = !has;
+        btn.classList.toggle('on', on);
+        btn.setAttribute('aria-pressed', String(on));
+        if (!on) { box.hidden = true; lyricsFor = null; lyricsLines = null; return; }
+        box.hidden = false;
+        if (!refetch && lyricsFor === song.key) return;
+        lyricsFor = song.key; lyricsLines = null; lyricsIdx = -1;
+        box.innerHTML = '';
+        box.classList.remove('untimed');
+        box.scrollTop = 0;
+        Lyrics.get(song).then((lines) => {
+            if (lyricsFor !== song.key) return;   // moved on meanwhile
+            if (!lines) { box.innerHTML = `<p class="ly-msg">${esc(I18n.t('lyrics.failed'))}</p>`; return; }
+            lyricsLines = lines;
+            box.classList.toggle('untimed', !Lyrics.timed(lines));
+            box.innerHTML = '<div class="ly-pad"></div>'
+                + lines.map((l, i) => (l.x ? `<p class="ly" data-i="${i}">${esc(l.x)}</p>` : '<p class="ly-gap"></p>')).join('')
+                + '<div class="ly-pad"></div>';
+            followLyrics(Player.time().t, true);
+        });
+    }
+
+    function followLyrics(t, jump) {
+        const box = $('lyrics');
+        if (!lyricsLines || box.hidden || !Lyrics.timed(lyricsLines)) return;
+        const idx = Lyrics.lineAt(lyricsLines, t);
+        if (idx === lyricsIdx && !jump) return;
+        const old = box.querySelector('.ly.now');
+        if (old) old.classList.remove('now');
+        lyricsIdx = idx;
+        const p = idx >= 0 ? box.querySelector(`.ly[data-i="${idx}"]`) : null;
+        if (p) p.classList.add('now');
+        if (!jump && Date.now() < lyricsHold) return;   // the listener is reading ahead
+        const top = p ? p.offsetTop - (box.clientHeight - p.offsetHeight) * 0.4 : 0;
+        const calm = jump || matchMedia('(prefers-reduced-motion: reduce)').matches;
+        box.scrollTo({ top: Math.max(0, top), behavior: calm ? 'auto' : 'smooth' });
+    }
+
+    function initLyrics() {
+        const box = $('lyrics');
+        $('lyricsBtn').addEventListener('click', () => Settings.write('showLyrics', !Settings.read('showLyrics')));
+        const hold = () => { lyricsHold = Date.now() + LYRICS_HOLD_MS; };
+        box.addEventListener('wheel', hold, { passive: true });
+        box.addEventListener('touchmove', hold, { passive: true });
+        box.addEventListener('click', (e) => {
+            const p = e.target.closest('.ly');
+            const l = p && lyricsLines && lyricsLines[Number(p.dataset.i)];
+            if (!l || l.t == null) return;
+            lyricsHold = 0;
+            Player.seek(l.t);
+            followLyrics(l.t, true);
+        });
+    }
+
     function initControls() {
         $('playBtn').addEventListener('click', () => Player.toggle());
         $('nextBtn').addEventListener('click', () => Player.next());
@@ -537,6 +606,7 @@ const UI = (() => {
             volDown: () => nudgeVolume(-0.1),
             mute: () => Settings.write('muted', !Settings.read('muted')),
             shuffle: () => $('shuffleBtn').click(),
+            lyrics: () => { if (!$('lyricsBtn').hidden) $('lyricsBtn').click(); },
             repeat: cycleRepeat,
             rate0: () => rateCurrent(0), rate1: () => rateCurrent(1),
             rate2: () => rateCurrent(2), rate3: () => rateCurrent(3),
@@ -641,6 +711,9 @@ const UI = (() => {
         renderLibrary();
         renderNowPlaying();
         renderTransport();
+        // Lyrics may have been added or fixed: fetch the playing song's again.
+        Lyrics.clear();
+        renderLyrics(true);
         const waiting = Player.newQueueLength();
         if (waiting && waiting !== before) toast(I18n.t('status.newQueued', { n: waiting }), 4000);
     }
@@ -657,16 +730,19 @@ const UI = (() => {
         initGameLinkClicks();
         initLibrary();
         initControls();
+        initLyrics();
         initInstall();
         initServiceWorker();
 
-        Player.onSong(() => { renderNowPlaying(); renderTransport(); queueRender(); });
+        Player.onSong(() => { renderNowPlaying(); renderTransport(); queueRender(); renderLyrics(); });
         Player.onState((why) => { renderTransport(); if (why === 'error') renderStatus('error'); });
         Player.onTime(onTime);
+        Player.onTime((t) => followLyrics(t));
         Ratings.onChange(() => { Player.reconsider(); renderNowRating(); queueRender(); });
         Settings.onChange((name) => {
             if (['mode', 'soundtrack', 'excludedPlaylists', 'hideExplicit', 'sort'].includes(name)) { queueRender(); renderNowRating(); }
             if (name === 'shuffle' || name === 'repeat') renderTransport();
+            if (name === 'showLyrics') renderLyrics();
         });
 
         refreshText();

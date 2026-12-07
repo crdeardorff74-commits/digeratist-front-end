@@ -352,6 +352,10 @@ const UI = (() => {
                     <div class="rating rating-sm">${ratingHtml(s.key)}</div>
                 </li>`);
         }
+        // Un-marked the last ⊘ song while the list showed only those: the
+        // filter (and its label) would be gone with nothing to switch it off,
+        // so drop it and draw the full list (Ryan, 2026-12-07).
+        if (neverOnly && !neverCount) { neverOnly = false; renderLibrary(); return; }
         $('songList').innerHTML = rows.join('') || `<li class="empty">${esc(I18n.t('list.noMatch'))}</li>`;
         // The total leaves out the other half of each explicit/clean pair: only
         // one of the two can ever play, so with everything in play it reads
@@ -360,7 +364,6 @@ const UI = (() => {
         // Say how many the ⊘ rating keeps out: in Everything mode with every
         // playlist ticked it's the only reason a song is missing, and the bare
         // "269 of 270" read as a bug (Ryan, 2026-12-07).
-        if (!neverCount) neverOnly = false;   // un-marked the last one: back to the full list
         $('libCount').innerHTML = esc(I18n.t('list.count', { n: inRotation, total }))
             + (neverCount ? ` · <button type="button" class="never-filter${neverOnly ? ' on' : ''}" aria-pressed="${neverOnly}"`
                 + ` title="${esc(I18n.t(neverOnly ? 'list.neverAll' : 'list.neverOnly'))}">${esc(I18n.t('list.never', { n: neverCount }))}</button>` : '');

@@ -418,6 +418,13 @@ input[type="checkbox"] { width: 1.1rem; height: 1.1rem; accent-color: var(--acce
 .lib-tools input { flex: 1; min-width: 0; }
 select option { background: var(--panel-strong); }
 .lib-count { font-size: 0.82em; color: var(--muted); }
+/* "· N marked ⊘": a toggle that narrows the list to those songs. */
+.never-filter {
+    font: inherit; color: inherit; background: none; border: none; padding: 0 0.15em;
+    cursor: pointer; text-decoration: underline dotted; text-underline-offset: 0.2em; border-radius: 0.3em;
+}
+.never-filter:hover, .never-filter:focus-visible { color: var(--text, #fff); }
+.never-filter.on { color: var(--text, #fff); background: rgba(255, 255, 255, 0.1); text-decoration: none; }
 
 /* The song list takes the room that's left and shrinks first when Playlists
    opens; only below about two rows does the whole panel scroll instead

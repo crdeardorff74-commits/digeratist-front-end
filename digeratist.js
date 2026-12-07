@@ -12,6 +12,9 @@ const UI = (() => {
     let renderQueued = false;
     let catalogReady = false;
     let catalogFailed = false;
+    // Clicking "· N marked ⊘" under the search narrows the list to those songs;
+    // a second click shows everything again (Ryan, 2026-12-07). Not saved.
+    let neverOnly = false;
     let deferredInstall = null;
 
     // ── Helpers ────────────────────────────────────────────────────
@@ -334,7 +337,8 @@ const UI = (() => {
             //  - every match while searching, so any song can be found and re-rated;
             //  - ⊘ songs in Everything mode, the one place they can be un-marked.
             const never = Ratings.get(s.key) <= 0;
-            if (!eligible && !isCur && !term && !(never && Settings.read('mode') === 1)) continue;
+            if (neverOnly) { if (!never) continue; }
+            else if (!eligible && !isCur && !term && !(never && Settings.read('mode') === 1)) continue;
             const thumb = s.cover
                 ? `<img class="thumb" src="${esc(s.cover)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'thumb ph',style:'--hue:${hueFor(s.key)}'}))">`
                 : `<span class="thumb ph" style="--hue:${hueFor(s.key)}"></span>`;
@@ -356,8 +360,10 @@ const UI = (() => {
         // Say how many the ⊘ rating keeps out: in Everything mode with every
         // playlist ticked it's the only reason a song is missing, and the bare
         // "269 of 270" read as a bug (Ryan, 2026-12-07).
-        $('libCount').textContent = I18n.t('list.count', { n: inRotation, total })
-            + (neverCount ? ' · ' + I18n.t('list.never', { n: neverCount }) : '');
+        if (!neverCount) neverOnly = false;   // un-marked the last one: back to the full list
+        $('libCount').innerHTML = esc(I18n.t('list.count', { n: inRotation, total }))
+            + (neverCount ? ` · <button type="button" class="never-filter${neverOnly ? ' on' : ''}" aria-pressed="${neverOnly}"`
+                + ` title="${esc(I18n.t(neverOnly ? 'list.neverAll' : 'list.neverOnly'))}">${esc(I18n.t('list.never', { n: neverCount }))}</button>` : '');
         $('openLibraryCount').textContent = `(${inRotation})`;
         renderStatus();
     }
@@ -387,6 +393,11 @@ const UI = (() => {
             Settings.writeJson('excludedPlaylists', ids);
         });
         $('search').addEventListener('input', queueRender);
+        $('libCount').addEventListener('click', (e) => {
+            if (!e.target.closest('.never-filter')) return;
+            neverOnly = !neverOnly;
+            renderLibrary();
+        });
         $('sortSelect').addEventListener('change', (e) => Settings.write('sort', e.target.value));
         const playRow = (li) => { const s = Catalog.get(li.dataset.key); if (s) Player.play(s); };
         $('songList').addEventListener('click', (e) => {

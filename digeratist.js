@@ -244,6 +244,12 @@ const UI = (() => {
         renderStatus();
     }
 
+    // Muted (or volume at 0) shows a pill under the transport, so silence is
+    // never a mystery hidden in Settings (Ryan, 2026-12-07).
+    function renderMuted() {
+        $('mutedBtn').hidden = !(Settings.read('muted') || Settings.read('volume') <= 0);
+    }
+
     function renderStatus(extra) {
         let msg = '';
         if (extra === 'error') msg = I18n.t('status.songError');
@@ -600,6 +606,10 @@ const UI = (() => {
             toast(I18n.t(Settings.read('shuffle') ? 'shuffle.on' : 'shuffle.off'));
         });
         $('repeatBtn').addEventListener('click', cycleRepeat);
+        $('mutedBtn').addEventListener('click', () => {
+            Settings.write('muted', false);
+            if (Settings.read('volume') <= 0) Settings.write('volume', 0.5);
+        });
         const seek = $('seek');
         seek.addEventListener('input', () => {
             seeking = true;
@@ -770,7 +780,9 @@ const UI = (() => {
             if (['mode', 'soundtrack', 'excludedPlaylists', 'hideExplicit', 'sort'].includes(name)) { queueRender(); renderNowRating(); }
             if (name === 'shuffle' || name === 'repeat') renderTransport();
             if (name === 'showLyrics') renderLyrics();
+            if (name === 'muted' || name === 'volume') renderMuted();
         });
+        renderMuted();
 
         refreshText();
         // Re-fit the subtitle when the title font arrives and as the viewport

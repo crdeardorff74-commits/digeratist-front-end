@@ -514,13 +514,12 @@ const UI = (() => {
         btn.hidden = !has;
         btn.classList.toggle('on', on);
         btn.setAttribute('aria-pressed', String(on));
-        // Wide screens set the lyrics beside the cover (styles.css); the room
-        // stays kept while the song is paused or in its intro, so the cover
-        // doesn't slide back and forth.
+        // Wide screens set the lyrics beside the cover (styles.css).
         $('coverWrap').classList.toggle('has-lyrics', on);
-        if (!on) { box.hidden = true; lyricsFor = null; lyricsLines = null; return; }
+        if (!on) { box.hidden = true; lyricsFor = null; lyricsLines = null; lyricsRoom(); return; }
         const wasHidden = box.hidden;
         box.hidden = !Player.isPlaying();
+        lyricsRoom();
         // Back from a pause: straight to the line being sung.
         if (wasHidden && !box.hidden && lyricsFor === song.key) followLyrics(Player.time().t, true);
         if (!refetch && lyricsFor === song.key) return;
@@ -528,19 +527,32 @@ const UI = (() => {
         box.innerHTML = '';
         box.classList.remove('untimed');
         box.classList.add('waiting');   // until the first line is sung
+        lyricsRoom();
         box.scrollTop = 0;
         Lyrics.get(song).then((lines) => {
             if (lyricsFor !== song.key) return;   // moved on meanwhile
-            if (!lines) { box.innerHTML = `<p class="ly-msg">${esc(I18n.t('lyrics.failed'))}</p>`; return; }
+            if (!lines) {
+                box.innerHTML = `<p class="ly-msg">${esc(I18n.t('lyrics.failed'))}</p>`;
+                box.classList.remove('waiting'); lyricsRoom();
+                return;
+            }
             lyricsLines = lines;
             box.classList.toggle('untimed', !Lyrics.timed(lines));
             // Words only: no first line to wait for.
-            if (!Lyrics.timed(lines)) box.classList.remove('waiting');
+            if (!Lyrics.timed(lines)) { box.classList.remove('waiting'); lyricsRoom(); }
             box.innerHTML = '<div class="ly-pad"></div>'
                 + lines.map((l, i) => (l.x ? `<p class="ly" data-i="${i}">${esc(l.x)}</p>` : '<p class="ly-gap"></p>')).join('')
                 + '<div class="ly-pad"></div>';
             followLyrics(Player.time().t, true);
         });
+    }
+
+    // Wide screens make room beside the cover only while lines are on show
+    // (Ryan, 2026-12-07): paused or before the first line, the cover sits
+    // centred, and slides over when the lyrics appear.
+    function lyricsRoom() {
+        const box = $('lyrics');
+        $('coverWrap').classList.toggle('lyrics-shown', !box.hidden && !box.classList.contains('waiting'));
     }
 
     function followLyrics(t, jump) {
@@ -551,6 +563,7 @@ const UI = (() => {
         // The art stays until the first line is sung (Ryan, 2026-12-07), and
         // comes back if the listener seeks to before it.
         box.classList.toggle('waiting', idx < 0);
+        lyricsRoom();
         const old = box.querySelector('.ly.ly-now');
         if (old) old.classList.remove('ly-now');
         lyricsIdx = idx;

@@ -18,7 +18,8 @@ const Queue = (() => {
     const UNCATEGORIZED = 'none';
 
     /**
-     * opts: { mode, ratingOf(key) → 0..3, excludedPlaylists: Set, hideExplicit }
+     * opts: { mode, ratingOf(key) → 0..3, excludedPlaylists: Set, hideExplicit,
+     *         versions (from instrumentalVersions; optional) }
      * excludedPlaylists holds the UNticked ids — stored that way so a
      * playlist added later starts out ticked for everyone.
      */
@@ -27,7 +28,32 @@ const Queue = (() => {
         if (rating <= 0 || rating < opts.mode) return false;
         if (!explicitOk(song, opts.hideExplicit)) return false;
         if (!inSoundtrack(song, opts.soundtrack)) return false;
-        return inTickedPlaylist(song, opts.excludedPlaylists);
+        return inTickedPlaylist(song, opts.excludedPlaylists, opts.versions);
+    }
+
+    /**
+     * Instrumental versions (Ryan, 2026-12-07): songs whose ONLY playlist is
+     * "Instrumental" — the "Yes, And... - INSTRUMENTAL" kind, a version of a
+     * song with vocals — are listed, counted and played only when Instrumental
+     * is the one category ticked. The game soundtracks' instrumentals are in
+     * a gameplay playlist too, so they're ordinary songs.
+     * Returns { id, shown } for opts.versions; id is null when there's no
+     * playlist named Instrumental.
+     */
+    function instrumentalVersions(playlists, songs, excluded) {
+        const p = (playlists || []).find((x) => /^\s*instrumental\s*$/i.test(x.name));
+        if (!p) return { id: null, shown: true };
+        // "Uncategorized" only counts as a category when it's on offer
+        // (the filter lists it only when some song has no playlist).
+        const looseTicked = !excluded.has(UNCATEGORIZED) && songs.some((s) => !(s.playlists || []).length);
+        const shown = !excluded.has(p.id) && !looseTicked &&
+            playlists.every((x) => x.id === p.id || excluded.has(x.id));
+        return { id: p.id, shown };
+    }
+
+    function isInstrumentalVersion(song, versions) {
+        return !!(versions && versions.id != null && song.playlists &&
+            song.playlists.length === 1 && song.playlists[0] === versions.id);
     }
 
     /**
@@ -45,7 +71,8 @@ const Queue = (() => {
         return (song.games || []).includes(soundtrack);
     }
 
-    function inTickedPlaylist(song, excluded) {
+    function inTickedPlaylist(song, excluded, versions) {
+        if (versions && !versions.shown && isInstrumentalVersion(song, versions)) return false;
         const ids = song.playlists && song.playlists.length ? song.playlists : [UNCATEGORIZED];
         for (const id of ids) if (!excluded.has(id)) return true;
         return false;
@@ -155,9 +182,9 @@ const Queue = (() => {
         if (opts.ratingOf(song.key) <= 0) return false;
         if (!explicitOk(song, opts.hideExplicit)) return false;
         if (!inSoundtrack(song, opts.soundtrack)) return false;
-        return inTickedPlaylist(song, opts.excludedPlaylists);
+        return inTickedPlaylist(song, opts.excludedPlaylists, opts.versions);
     }
 
-    return { UNCATEGORIZED, arrivedAt, newSince, newQueueEligible, inRotation, explicitOk, inSoundtrack, inTickedPlaylist, newness, popularity, weight,
+    return { instrumentalVersions, isInstrumentalVersion, UNCATEGORIZED, arrivedAt, newSince, newQueueEligible, inRotation, explicitOk, inSoundtrack, inTickedPlaylist, newness, popularity, weight,
              pickShuffle, pickNextInOrder, sortSongs };
 })();

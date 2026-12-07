@@ -46,10 +46,12 @@ const Player = (() => {
 
     // ── Rotation helpers ───────────────────────────────────────────
     function opts() {
+        const excluded = new Set(Settings.readJson('excludedPlaylists'));
         return {
             mode: Settings.read('mode'),
             ratingOf: Ratings.get,
-            excludedPlaylists: new Set(Settings.readJson('excludedPlaylists')),
+            excludedPlaylists: excluded,
+            versions: Queue.instrumentalVersions(Catalog.playlists(), Catalog.all(), excluded),
             hideExplicit: Settings.read('hideExplicit'),
             soundtrack: Settings.read('soundtrack'),
         };

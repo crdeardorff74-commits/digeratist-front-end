@@ -322,12 +322,14 @@ const UI = (() => {
         const excluded = new Set(Settings.readJson('excludedPlaylists'));
         const hideExplicit = Settings.read('hideExplicit');
         const soundtrack = Settings.read('soundtrack');
+        // Instrumental versions only with Instrumental alone ticked (queue.js).
+        const versions = Queue.instrumentalVersions(Catalog.playlists(), Catalog.all(), excluded);
         for (const s of all) {
             const eligible = Player.isEligible(s);
             if (eligible) inRotation++;
             // The list shows what the playlist / explicit filters let through
             // (the explicit setting shows one song of each explicit/clean pair).
-            if (!Queue.inTickedPlaylist(s, excluded) || !Queue.explicitOk(s, hideExplicit) || !Queue.inSoundtrack(s, soundtrack)) continue;
+            if (!Queue.inTickedPlaylist(s, excluded, versions) || !Queue.explicitOk(s, hideExplicit) || !Queue.inSoundtrack(s, soundtrack)) continue;
             if (Ratings.get(s.key) <= 0) neverCount++;
             if (term && !s.label.toLowerCase().includes(term)) continue;
             const isCur = current && current.key === s.key;
@@ -360,7 +362,9 @@ const UI = (() => {
         // The total leaves out the other half of each explicit/clean pair: only
         // one of the two can ever play, so with everything in play it reads
         // "270 of 270", not "of 271" (Ryan, 2026-12-06).
-        const total = all.filter((s) => Queue.explicitOk(s, hideExplicit)).length;
+        // Hidden instrumental versions aren't in it either.
+        const total = all.filter((s) => Queue.explicitOk(s, hideExplicit) &&
+            !(Queue.isInstrumentalVersion(s, versions) && !versions.shown)).length;
         // Say how many the ⊘ rating keeps out: in Everything mode with every
         // playlist ticked it's the only reason a song is missing, and the bare
         // "269 of 270" read as a bug (Ryan, 2026-12-07).

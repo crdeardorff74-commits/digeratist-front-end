@@ -244,10 +244,16 @@ const UI = (() => {
         renderStatus();
     }
 
-    // Muted (or volume at 0) shows a pill under the transport, so silence is
-    // never a mystery hidden in Settings (Ryan, 2026-12-07).
+    // An always-visible mute toggle beside the progress bar, so silence is
+    // never a mystery hidden in Settings (Ryan, 2026-12-07). Volume 0 shows
+    // as muted too.
     function renderMuted() {
-        $('mutedBtn').hidden = !(Settings.read('muted') || Settings.read('volume') <= 0);
+        const silent = Settings.read('muted') || Settings.read('volume') <= 0;
+        const btn = $('muteBtn'), label = I18n.t(silent ? 'muted.unmute' : 'settings.mute');
+        btn.classList.toggle('muted', silent);
+        btn.setAttribute('aria-pressed', String(silent));
+        btn.setAttribute('aria-label', label);
+        btn.title = label;
     }
 
     function renderStatus(extra) {
@@ -487,6 +493,7 @@ const UI = (() => {
         $('brandMain').textContent = parts[0];
         $('brandSub').textContent = parts.slice(1).join(': ');
         queueFitBrandSub();
+        if (typeof renderMuted === 'function') renderMuted();
         // The icon's tooltip: the film's title in the app title's font.
         const [before, after = ''] = I18n.t('brand.iconTip').split('{movie}');
         $('iconTip').innerHTML = `${esc(before)}<span class="tip-movie">Die Hard 2: Die Harder</span>${esc(after)}`;
@@ -606,9 +613,11 @@ const UI = (() => {
             toast(I18n.t(Settings.read('shuffle') ? 'shuffle.on' : 'shuffle.off'));
         });
         $('repeatBtn').addEventListener('click', cycleRepeat);
-        $('mutedBtn').addEventListener('click', () => {
-            Settings.write('muted', false);
-            if (Settings.read('volume') <= 0) Settings.write('volume', 0.5);
+        $('muteBtn').addEventListener('click', () => {
+            if (Settings.read('muted') || Settings.read('volume') <= 0) {
+                Settings.write('muted', false);
+                if (Settings.read('volume') <= 0) Settings.write('volume', 0.5);
+            } else Settings.write('muted', true);
         });
         const seek = $('seek');
         seek.addEventListener('input', () => {

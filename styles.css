@@ -352,16 +352,14 @@ input[type="range"]::-moz-range-thumb {
 .play-btn .i-pause, .play-btn.playing .i-play { display: none; }
 .play-btn.playing .i-pause { display: block; }
 
-.muted-pill {
-    display: inline-flex; align-items: center; gap: 0.4em;
-    padding: 0.35em 0.9em; border-radius: 999em;
-    background: rgba(255, 196, 61, 0.14); color: #ffc43d;
-    border: 1px solid rgba(255, 196, 61, 0.45);
-    font: inherit; font-size: 0.88em; font-weight: 700; cursor: pointer;
-}
-.muted-pill[hidden] { display: none; }
-.muted-pill:hover { background: rgba(255, 196, 61, 0.24); }
-.muted-pill svg { width: 1.15em; height: 1.15em; fill: currentColor; }
+.mute-btn { flex: none; width: 2.2rem; height: 2.2rem; margin-left: -0.3rem; color: var(--muted); }
+.mute-btn svg { width: 1.25rem; height: 1.25rem; }
+.mute-btn .i-muted, .mute-btn.muted .i-vol { display: none; }
+.mute-btn.muted .i-muted { display: block; }
+/* Muted is loud on purpose: yellow on a tinted disc (Ryan lost the sound
+   to a saved mute, 2026-12-07). */
+.mute-btn.muted { color: #ffc43d; background: rgba(255, 196, 61, 0.16); }
+.mute-btn.muted:hover { background: rgba(255, 196, 61, 0.26); }
 
 .status { min-height: 1.3em; font-size: 0.88em; color: var(--accent-2); }
 
@@ -574,7 +572,7 @@ select option { background: var(--panel-strong); }
     }
     /* Square, as tall as the space under the top bar allows. */
     .cover-wrap {
-        grid-column: 1; grid-row: 1 / span 7;   /* 7 with the Muted pill */
+        grid-column: 1; grid-row: 1 / span 6;
         width: max(8rem, min(42vw, calc(100dvh - 9.5rem)));
     }
     .now > :not(.cover-wrap) { grid-column: 2; }

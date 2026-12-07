@@ -359,6 +359,7 @@ const UI = (() => {
         // so drop it and draw the full list (Ryan, 2026-12-07).
         if (neverOnly && !neverCount) { neverOnly = false; renderLibrary(); return; }
         $('songList').innerHTML = rows.join('') || `<li class="empty">${esc(I18n.t('list.noMatch'))}</li>`;
+        if (current && current.key !== scrolledTo) revealCurrent();
         // The total leaves out the other half of each explicit/clean pair: only
         // one of the two can ever play, so with everything in play it reads
         // "270 of 270", not "of 271" (Ryan, 2026-12-06).
@@ -419,7 +420,27 @@ const UI = (() => {
         $('closeLibrary').addEventListener('click', closeLibrary);
     }
 
-    function openLibrary() { $('library').classList.add('open'); document.body.classList.add('sheet-open'); }
+    function openLibrary() { $('library').classList.add('open'); document.body.classList.add('sheet-open'); revealCurrent(); }
+
+    // Keep the playing song in view (Ryan, 2026-12-07): scroll the list to it
+    // when a new song starts and when the phone sheet opens. Only on those
+    // moments, so it never fights someone scrolling around mid-song. Scrolls
+    // the list alone, never the page. A list that can't be seen (closed
+    // sheet) is skipped and caught up on opening.
+    let scrolledTo = null;
+    function revealCurrent() {
+        const list = $('songList');
+        const cur = Player.current();
+        if (!cur || !list.clientHeight) return;
+        const li = list.querySelector('li.current');
+        if (!li) return;
+        scrolledTo = cur.key;
+        const top = li.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop;
+        const want = top - (list.clientHeight - li.offsetHeight) / 2;   // centred
+        if (top < list.scrollTop || top + li.offsetHeight > list.scrollTop + list.clientHeight) {
+            list.scrollTo({ top: Math.max(0, want), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        }
+    }
     function closeLibrary() { $('library').classList.remove('open'); document.body.classList.remove('sheet-open'); }
 
     function setMode(m) { Settings.write('mode', m); toast(I18n.t('mode.toast', { mode: I18n.t('mode.' + m) })); }

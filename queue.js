@@ -151,7 +151,44 @@ const Queue = (() => {
         if (sort === 'title') by.sort((a, b) => a.label.localeCompare(b.label));
         else if (sort === 'oldest') by.sort((a, b) => t(a) - t(b) || a.label.localeCompare(b.label));
         else by.sort((a, b) => t(b) - t(a) || a.label.localeCompare(b.label));
-        return by;
+        return originalsFirst(by);
+    }
+
+    /** "Song (Tom) (Instrumental)" -> "song": the title without its bracketed tags. */
+    function baseTitle(label) {
+        let s = String(label || '').trim(), prev;
+        do { prev = s; s = s.replace(/\s*\([^()]*\)\s*$/, ''); } while (s !== prev && s);
+        return (s || prev).toLowerCase();
+    }
+
+    /**
+     * Parenthesized versions follow their original (Ryan, 2026-12-07): when
+     * a song titled "X" exists, "X" and every "X (...)" are gathered where the
+     * first of them falls in the sorted order, the original leading and the
+     * versions after it in their sorted order.
+     */
+    function originalsFirst(sorted) {
+        const originals = new Map();
+        for (const s of sorted) {
+            const label = String(s.label || '').trim().toLowerCase();
+            if (label === baseTitle(s.label) && !originals.has(label)) originals.set(label, s);
+        }
+        const groups = new Map();
+        for (const s of sorted) {
+            const b = baseTitle(s.label);
+            if (!originals.has(b)) continue;
+            if (!groups.has(b)) groups.set(b, []);
+            if (s !== originals.get(b)) groups.get(b).push(s);
+        }
+        const out = [], done = new Set();
+        for (const s of sorted) {
+            const b = baseTitle(s.label);
+            if (!groups.has(b)) { out.push(s); continue; }
+            if (done.has(b)) continue;
+            done.add(b);
+            out.push(originals.get(b), ...groups.get(b));
+        }
+        return out;
     }
 
     /** When a song became available: the later of when it was made and when it was added. */

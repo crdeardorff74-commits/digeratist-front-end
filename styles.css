@@ -286,13 +286,6 @@ svg { width: 1.4em; height: 1.4em; fill: currentColor; display: block; }
 .np-title { font-size: clamp(1.25rem, 1rem + 1.2vw, 1.75rem); font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
 .np-sub { color: var(--muted); font-size: 0.88em; margin-top: 0.35rem; line-height: 1.5; }
 .song-links { font-size: 0.95em; }
-.song-links .sep { color: var(--muted); }
-/* "Share" under the song title: a button that looks like the links beside it. */
-.link-btn {
-    color: var(--accent-2); text-decoration: underline; text-underline-offset: 0.15em;
-    font: inherit; padding: 0; background: none; border: none; cursor: pointer;
-}
-.link-btn:hover { color: var(--text); }
 .tag {
     display: inline-block; font-size: 0.7em; font-weight: 700;
     padding: 0.05em 0.45em; border-radius: 0.3em;
@@ -301,6 +294,11 @@ svg { width: 1.4em; height: 1.4em; fill: currentColor; display: block; }
 }
 
 .np-rating { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; }
+/* Share sits right of the stars, balancing the never-play mark on the left. */
+.np-rating-row { display: flex; align-items: center; gap: 0.35rem; }
+.np-share { color: var(--muted); }
+.np-share:hover { color: var(--text); }
+.np-share[hidden] { display: none; }
 .rating-hint { color: var(--muted); font-size: 0.8em; min-height: 1.2em; }
 .rating { display: inline-flex; align-items: center; gap: 0.1em; }
 .r-btn {

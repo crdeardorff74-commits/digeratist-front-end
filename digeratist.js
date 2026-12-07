@@ -141,6 +141,7 @@ const UI = (() => {
             $('npTitle').textContent = catalogReady ? I18n.t('status.pressPlay') : I18n.t('status.loading');
             $('npSub').textContent = '';
             $('npRating').innerHTML = '';
+            $('npShareBtn').hidden = true;
             $('npRatingHint').textContent = '';
             cover.hidden = true;
             ph.style.setProperty('--hue', 280);
@@ -188,13 +189,15 @@ const UI = (() => {
         const song = Player.current();
         if (!song) return;
         $('npRating').innerHTML = ratingHtml(song.key);
+        $('npShareBtn').hidden = false;
         const r = Ratings.get(song.key);
         let hint = I18n.t('rate.' + r);
         if (r > 0 && !Player.isEligible(song)) hint += ' · ' + I18n.t('rate.outOfRotation');
         $('npRatingHint').textContent = hint;
     }
 
-    /** The line under the song's details: "Open on Suno | Share". */
+    /** The line under the song's details: "Open on Suno". Sharing is the
+     *  icon beside the stars (Ryan, 2026-12-07). */
     function updateMediaLinks(song) {
         const existing = document.getElementById('songLinks');
         if (existing) existing.remove();
@@ -211,19 +214,8 @@ const UI = (() => {
             a.textContent = I18n.t('btn.sunoSong');
             a.addEventListener('click', () => Tracking.suno('song'));
             line.appendChild(a);
-            const sep = document.createElement('span');
-            sep.className = 'sep';
-            sep.textContent = ' | ';
-            sep.setAttribute('aria-hidden', 'true');
-            line.appendChild(sep);
         }
-        // Shares this song: the link opens the app on it (Share.openSong).
-        const share = document.createElement('button');
-        share.type = 'button';
-        share.className = 'link-btn';
-        share.textContent = I18n.t('song.share');
-        share.addEventListener('click', () => Share.openSong(song));
-        line.appendChild(share);
+        if (!line.childNodes.length) return;
         $('npSub').appendChild(document.createElement('br'));
         $('npSub').appendChild(line);
     }
@@ -632,6 +624,8 @@ const UI = (() => {
         });
         $('settingsBtn').addEventListener('click', () => Settings.openPopup());
         $('shareBtn').addEventListener('click', () => Share.open());
+        // Shares the playing song: the link opens the app on it (Share.openSong).
+        $('npShareBtn').addEventListener('click', () => { const s = Player.current(); if (s) Share.openSong(s); });
         const suno = $('sunoLink');
         suno.href = AppConfig.SUNO_PROFILE_URL;
         suno.addEventListener('click', () => Tracking.suno('profile'));

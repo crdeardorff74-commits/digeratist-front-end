@@ -627,7 +627,7 @@ select option { background: var(--panel-strong); }
     overflow-wrap: anywhere;
 }
 .ly:hover { color: rgba(241, 240, 255, 0.7); }
-.ly.now { color: var(--text); transform: scale(1.06); }
+.ly.ly-now { color: var(--text); transform: scale(1.06); }
 .ly-gap { height: 0.9em; margin: 0; }
 .lyrics.untimed .ly { color: var(--text); cursor: default; }
 .ly-msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; color: var(--muted); }

@@ -551,11 +551,11 @@ const UI = (() => {
         // The art stays until the first line is sung (Ryan, 2026-12-07), and
         // comes back if the listener seeks to before it.
         box.classList.toggle('waiting', idx < 0);
-        const old = box.querySelector('.ly.now');
-        if (old) old.classList.remove('now');
+        const old = box.querySelector('.ly.ly-now');
+        if (old) old.classList.remove('ly-now');
         lyricsIdx = idx;
         const p = idx >= 0 ? box.querySelector(`.ly[data-i="${idx}"]`) : null;
-        if (p) p.classList.add('now');
+        if (p) p.classList.add('ly-now');
         if (!jump && Date.now() < lyricsHold) return;   // the listener is reading ahead
         const top = p ? p.offsetTop - (box.clientHeight - p.offsetHeight) * 0.4 : 0;
         const calm = jump || matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -614,6 +614,8 @@ select option { background: var(--panel-strong); }
     -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent);
     mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent);
 }
+.lyrics { transition: opacity 0.5s; }
+.lyrics.waiting { opacity: 0; pointer-events: none; }
 .lyrics::-webkit-scrollbar { display: none; }
 .ly-pad { height: 40%; }
 .ly {
@@ -629,4 +631,4 @@ select option { background: var(--panel-strong); }
 .ly-gap { height: 0.9em; margin: 0; }
 .lyrics.untimed .ly { color: var(--text); cursor: default; }
 .ly-msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; color: var(--muted); }
-@media (prefers-reduced-motion: reduce) { .ly { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ly, .lyrics { transition: none; } }

@@ -496,8 +496,9 @@ const UI = (() => {
 
     // ── Controls ───────────────────────────────────────────────────
     // ── Lyrics over the cover (Ryan, 2026-12-07) ─────────────────────
-    // The button shows for songs that have lyrics; on, they cover the art and
-    // the line being sung lights up and is kept in view. Scrolling them by
+    // The button shows for songs that have lyrics; on (the default), they
+    // cover the art while the song plays, and the line being sung lights up
+    // and is kept in view. Paused, the art comes back (Ryan, 2026-12-07). Scrolling them by
     // hand pauses the following for a few seconds; tapping a line jumps the
     // song there. Words-only songs (no timings yet) just scroll.
     const LYRICS_HOLD_MS = 4000;
@@ -514,17 +515,23 @@ const UI = (() => {
         btn.classList.toggle('on', on);
         btn.setAttribute('aria-pressed', String(on));
         if (!on) { box.hidden = true; lyricsFor = null; lyricsLines = null; return; }
-        box.hidden = false;
+        const wasHidden = box.hidden;
+        box.hidden = !Player.isPlaying();
+        // Back from a pause: straight to the line being sung.
+        if (wasHidden && !box.hidden && lyricsFor === song.key) followLyrics(Player.time().t, true);
         if (!refetch && lyricsFor === song.key) return;
         lyricsFor = song.key; lyricsLines = null; lyricsIdx = -1;
         box.innerHTML = '';
         box.classList.remove('untimed');
+        box.classList.add('waiting');   // until the first line is sung
         box.scrollTop = 0;
         Lyrics.get(song).then((lines) => {
             if (lyricsFor !== song.key) return;   // moved on meanwhile
             if (!lines) { box.innerHTML = `<p class="ly-msg">${esc(I18n.t('lyrics.failed'))}</p>`; return; }
             lyricsLines = lines;
             box.classList.toggle('untimed', !Lyrics.timed(lines));
+            // Words only: no first line to wait for.
+            if (!Lyrics.timed(lines)) box.classList.remove('waiting');
             box.innerHTML = '<div class="ly-pad"></div>'
                 + lines.map((l, i) => (l.x ? `<p class="ly" data-i="${i}">${esc(l.x)}</p>` : '<p class="ly-gap"></p>')).join('')
                 + '<div class="ly-pad"></div>';
@@ -537,6 +544,9 @@ const UI = (() => {
         if (!lyricsLines || box.hidden || !Lyrics.timed(lyricsLines)) return;
         const idx = Lyrics.lineAt(lyricsLines, t);
         if (idx === lyricsIdx && !jump) return;
+        // The art stays until the first line is sung (Ryan, 2026-12-07), and
+        // comes back if the listener seeks to before it.
+        box.classList.toggle('waiting', idx < 0);
         const old = box.querySelector('.ly.now');
         if (old) old.classList.remove('now');
         lyricsIdx = idx;
@@ -735,7 +745,7 @@ const UI = (() => {
         initServiceWorker();
 
         Player.onSong(() => { renderNowPlaying(); renderTransport(); queueRender(); renderLyrics(); });
-        Player.onState((why) => { renderTransport(); if (why === 'error') renderStatus('error'); });
+        Player.onState((why) => { renderTransport(); renderLyrics(); if (why === 'error') renderStatus('error'); });
         Player.onTime(onTime);
         Player.onTime((t) => followLyrics(t));
         Ratings.onChange(() => { Player.reconsider(); renderNowRating(); queueRender(); });

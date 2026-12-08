@@ -105,6 +105,8 @@ const Tracking = (() => {
         post('/api/digeratist/visit', {
             via: via || null, song: sharedSong, device: device(), installed: installed(),
             language: (typeof I18n !== 'undefined') ? I18n.getLanguage() : null,
+            // ?aud=<tag> (audience.js): family / friends links. Sticky per browser.
+            audience: (typeof Audience !== 'undefined' && Audience.get()) || null,
         });
     }
 

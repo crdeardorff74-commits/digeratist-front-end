@@ -11,7 +11,6 @@ const CORE_ASSETS = [
     '/index.html',
     '/styles.css',
     '/config.js',
-    '/audience.js',
     '/i18n.js',
     '/settings.js',
     '/tracking.js',

@@ -505,7 +505,10 @@ select option { background: var(--panel-strong); }
 /* ── Desktop: side by side ─────────────────────────────────────── */
 @media (min-width: 56rem) and (min-height: 32.01rem) {
     body { height: 100dvh; overflow: hidden; }
-    .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+    .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); transition: grid-template-columns 0.4s ease; }
+    /* A song with lyrics on: the now-playing pane takes two thirds of the
+       width, so lyric lines beside the cover rarely wrap (Ryan, 2026-12-08). */
+    .layout:has(.cover-wrap.has-lyrics) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
     .now { justify-content: center; }
     .library-toggle, .close-lib { display: none; }
 }
@@ -644,7 +647,7 @@ select option { background: var(--panel-strong); }
 .lyrics.untimed .ly { color: var(--text); cursor: default; }
 @media (prefers-reduced-motion: reduce) { .ly.ly-now .lw { transition: none; } }
 .ly-msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; color: var(--muted); }
-@media (prefers-reduced-motion: reduce) { .ly, .lyrics, .cover-wrap { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ly, .lyrics, .cover-wrap, .layout { transition: none; } }
 
 /* Wide screens: the lyrics go beside the cover instead of over it (Ryan,
    2026-12-07). Only in the two-column layout, and only when the now-playing
@@ -658,7 +661,7 @@ select option { background: var(--panel-strong); }
     @container now (min-width: 40rem) {
         .cover-wrap.has-lyrics {
             --ly-gap: 1.75rem;
-            --ly-w: min(28rem, calc(100cqw - min(100cqw, 22rem, 42dvh) - var(--ly-gap)));
+            --ly-w: min(42rem, calc(100cqw - min(100cqw, 22rem, 42dvh) - var(--ly-gap)));
             overflow: visible;
             transition: margin-right 0.5s ease;
         }

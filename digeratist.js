@@ -170,14 +170,21 @@ const UI = (() => {
     function fullCover(song) {
         const k = coverKey(song);
         const e = k && fullCovers[k];
-        return e && e.r > 0 ? { key: k, r: e.r, video: !!e.v } : null;
+        return e && e.r > 0 ? { key: k, r: e.r, video: !!e.v, u: e.u | 0 } : null;
+    }
+
+    /** A full cover file's URL. u counts rebuilds of that cover (index.json),
+     *  so a changed one isn't served from the host's week-long cache. */
+    function fullUrl(full, ext) {
+        return AppConfig.COVERS_BASE_URL + 'full/' + encodeURIComponent(full.key) + ext
+            + (full.u ? '?u=' + full.u : '');
     }
 
     function renderCoverVideo(song) {
         const vid = $('coverVid');
         const full = fullCover(song);
         const url = full && full.video && !reducedMotion.matches
-            ? AppConfig.COVERS_BASE_URL + 'full/' + encodeURIComponent(full.key) + '.mp4' : null;
+            ? fullUrl(full, '.mp4') : null;
         if (!url) {
             if (vid.dataset.src) {
                 vid.hidden = true;
@@ -259,7 +266,7 @@ const UI = (() => {
         if (song.cover) {
             // The full image in its own shape when there is one, else the square.
             const full = fullCover(song);
-            const src = full ? AppConfig.COVERS_BASE_URL + 'full/' + encodeURIComponent(full.key) + '.jpg' : song.cover;
+            const src = full ? fullUrl(full, '.jpg') : song.cover;
             $('coverWrap').style.setProperty('--cr', full ? String(full.r) : '1');
             cover.hidden = false;
             cover.onerror = () => {

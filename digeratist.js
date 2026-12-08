@@ -132,12 +132,69 @@ const UI = (() => {
         });
     }
 
+    // ── Animated covers (Ryan, 2026-12-08) ─────────────────────────
+    // Songs whose Suno cover is a video get it as a silent loop over the
+    // still, on the big cover only (list thumbnails and the media controls
+    // keep the still). The still shows until the video is actually playing,
+    // and stays with reduced motion on. The loop runs while the song plays.
+    let animatedKeys = new Set();
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+    function loadAnimated() {
+        // Always re-checked: the image host caches files for a week.
+        return fetch(AppConfig.COVERS_BASE_URL + 'animated.json', { cache: 'no-cache' })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d) => {
+                if (!d || !Array.isArray(d.keys)) return;
+                animatedKeys = new Set(d.keys);
+                renderCoverVideo(Player.current());
+            })
+            .catch(() => {});
+    }
+
+    function renderCoverVideo(song) {
+        const vid = $('coverVid');
+        const url = song && animatedKeys.has(song.key) && !reducedMotion.matches
+            ? AppConfig.COVERS_BASE_URL + encodeURIComponent(song.key) + '.mp4' : null;
+        if (!url) {
+            if (vid.dataset.src) {
+                vid.hidden = true;
+                vid.pause();
+                vid.removeAttribute('src');
+                delete vid.dataset.src;
+                vid.load();
+            }
+            return;
+        }
+        if (vid.dataset.src !== url) {
+            vid.hidden = true;            // the still until this one plays
+            vid.dataset.src = url;
+            vid.src = url;
+        }
+        syncCoverVideo();
+    }
+
+    function syncCoverVideo() {
+        const vid = $('coverVid');
+        if (!vid.dataset.src) return;
+        if (Player.isPlaying()) vid.play().catch(() => {});
+        else vid.pause();
+    }
+
+    function initCoverVideo() {
+        const vid = $('coverVid');
+        vid.addEventListener('playing', () => { vid.hidden = false; });
+        vid.addEventListener('error', () => { vid.hidden = true; });
+        reducedMotion.addEventListener && reducedMotion.addEventListener('change', () => renderCoverVideo(Player.current()));
+    }
+
     // ── Now playing ────────────────────────────────────────────────
     function renderNowPlaying() {
         const song = Player.current();
         const cover = $('cover');
         const ph = $('coverPh');
         if (!song) {
+            renderCoverVideo(null);
             $('npTitle').textContent = catalogReady ? I18n.t('status.pressPlay') : I18n.t('status.loading');
             $('npSub').textContent = '';
             $('npRating').innerHTML = '';
@@ -180,6 +237,7 @@ const UI = (() => {
             cover.removeAttribute('src');
             $('backdrop').style.backgroundImage = '';
         }
+        renderCoverVideo(song);
         const since = Player.sessionSince();
         $('newBadge').hidden = !(since && Queue.arrivedAt(song) > since);
         renderNowRating();
@@ -786,6 +844,7 @@ const UI = (() => {
     function onCatalog() {
         catalogReady = true;
         catalogFailed = false;
+        loadAnimated();   // a new song may have brought its animated cover
         const before = Player.newQueueLength();
         Player.refreshNewQueue();
         resumeAfterUpdate();
@@ -813,11 +872,12 @@ const UI = (() => {
         initLibrary();
         initControls();
         initLyrics();
+        initCoverVideo();
         initInstall();
         initServiceWorker();
 
         Player.onSong(() => { renderNowPlaying(); renderTransport(); queueRender(); renderLyrics(); });
-        Player.onState((why) => { renderTransport(); renderLyrics(); if (why === 'error') renderStatus('error'); });
+        Player.onState((why) => { renderTransport(); renderLyrics(); syncCoverVideo(); if (why === 'error') renderStatus('error'); });
         Player.onTime(onTime);
         Player.onTime((t) => followLyrics(t));
         Ratings.onChange(() => { Player.reconsider(); renderNowRating(); queueRender(); });

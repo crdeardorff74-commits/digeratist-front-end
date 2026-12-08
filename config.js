@@ -15,6 +15,10 @@ const AppConfig = {
     // digeratist back-end of its own.
     API: 'https://official-intelligence-api.onrender.com',
     // Shared static audio host (oi-music). Every song is in one flat folder.
+    // Animated covers (2026-12-08): <key>.mp4 beside each <key>.jpg on the
+    // image host, and animated.json listing the songs that have one. Both
+    // are made by oi-images/build-animated-covers.py.
+    COVERS_BASE_URL: 'https://images.official-intelligence.art/covers/',
     MUSIC_BASE_URL: 'https://music.official-intelligence.art/Music/',
     // How often an open app checks for catalogue changes (a song added while
     // someone listens). It asks for a small fingerprint and fetches the full

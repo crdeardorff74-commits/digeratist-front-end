@@ -643,12 +643,18 @@ select option { background: var(--panel-strong); }
 .ly.ly-now { color: var(--text); transform: scale(1.06); }
 /* Word highlight (2026-12-08): in the line being sung, words still to come
    are a step dimmer, sung ones full white, and the current one glows. */
-.ly.ly-now .lw { color: rgba(241, 240, 255, 0.62); transition: color 0.12s, text-shadow 0.12s; }
+/* A word lights up at once and fades back slowly, to white once it's sung
+   and to the dim line colour when the line ends (Ryan, 2026-12-08). A
+   transition runs with the timing of the state it goes TO, hence the quick
+   one on .lw-now and the slow one everywhere else. */
+.ly .lw { transition: color 0.9s ease-out, text-shadow 0.9s ease-out; }
+.ly.ly-now .lw { color: rgba(241, 240, 255, 0.62); }
+.ly.ly-now .lw:not(.sung):not(.lw-now) { transition: color 0.3s, text-shadow 0.3s; }
 .ly.ly-now .lw.sung { color: var(--text); }
-.ly.ly-now .lw.lw-now { color: var(--accent-2); text-shadow: 0 0 0.6em rgba(61, 224, 255, 0.55); }
+.ly.ly-now .lw.lw-now { color: var(--accent-2); text-shadow: 0 0 0.6em rgba(61, 224, 255, 0.55); transition: color 0.08s, text-shadow 0.08s; }
 .ly-gap { height: 0.9em; margin: 0; }
 .lyrics.untimed .ly { color: var(--text); cursor: default; }
-@media (prefers-reduced-motion: reduce) { .ly.ly-now .lw { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .lyrics .lw { transition: none !important; } }
 .ly-msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .ly, .lyrics, .cover-wrap, .layout { transition: none; } }
 

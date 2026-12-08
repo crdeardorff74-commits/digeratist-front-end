@@ -221,6 +221,14 @@ const UI = (() => {
         const vid = $('coverVid');
         vid.addEventListener('playing', () => { vid.hidden = false; });
         vid.addEventListener('error', () => { vid.hidden = true; });
+        // Back from the background, the browser resumes the video only at its
+        // next keyframe, and older covers have one per loop: it sat frozen
+        // for up to a loop (Ryan, 2026-12-08). Seeking to where it is makes it
+        // pick up at once.
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden || !vid.dataset.src || vid.paused) return;
+            try { vid.currentTime = vid.currentTime; } catch (e) { /* not ready */ }
+        });
         reducedMotion.addEventListener && reducedMotion.addEventListener('change', () => renderCoverVideo(Player.current()));
     }
 

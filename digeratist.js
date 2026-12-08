@@ -681,22 +681,27 @@ const UI = (() => {
     // The current word (Ryan, 2026-12-08). The audio's timeupdate comes only
     // about four times a second, too coarse for words, so while lyrics show
     // and the song plays, a 50 ms timer reads the time itself. Words
-    // already sung in the line stay lit; the one being sung is highlighted.
-    let wordFrame = 0, wordLine = -1, wordIdx = -1;
+    // already sung in the line stay lit; the one being sung is highlighted,
+    // and starts fading WORD_HOLD_S after it began even if the next word
+    // hasn't come yet (Ryan, 2026-12-08: a long-held word stayed lit).
+    const WORD_HOLD_S = 1;
+    let wordFrame = 0, wordLine = -1, wordIdx = -1, wordHeld = false;
     function markWords() {
         const box = $('lyrics');
         const line = lyricsLines && lyricsLines[lyricsIdx];
-        const idx = lyricsIdx >= 0 && Lyrics.words(line) ? Lyrics.wordAt(line, Player.time().t) : -1;
-        if (lyricsIdx === wordLine && idx === wordIdx) return;
+        const t = Player.time().t;
+        const idx = lyricsIdx >= 0 && Lyrics.words(line) ? Lyrics.wordAt(line, t) : -1;
+        const held = idx >= 0 && t - line.w[idx] > WORD_HOLD_S;
+        if (lyricsIdx === wordLine && idx === wordIdx && held === wordHeld) return;
         if (wordLine !== lyricsIdx) {
             box.querySelectorAll('.lw.sung, .lw.lw-now').forEach((s) => s.classList.remove('sung', 'lw-now'));
         }
-        wordLine = lyricsIdx; wordIdx = idx;
+        wordLine = lyricsIdx; wordIdx = idx; wordHeld = held;
         const p = lyricsIdx >= 0 ? box.querySelector(`.ly[data-i="${lyricsIdx}"]`) : null;
         if (!p) return;
         p.querySelectorAll('.lw').forEach((s, i) => {
-            s.classList.toggle('sung', i < idx);
-            s.classList.toggle('lw-now', i === idx);
+            s.classList.toggle('sung', i < idx || (i === idx && held));
+            s.classList.toggle('lw-now', i === idx && !held);
         });
     }
     // 20 checks a second is plenty for words, and unlike an every-frame

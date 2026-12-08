@@ -661,7 +661,7 @@ const UI = (() => {
 
     // The current word (Ryan, 2026-12-08). The audio's timeupdate comes only
     // about four times a second, too coarse for words, so while lyrics show
-    // and the song plays, each animation frame reads the time itself. Words
+    // and the song plays, a 50 ms timer reads the time itself. Words
     // already sung in the line stay lit; the one being sung is highlighted.
     let wordFrame = 0, wordLine = -1, wordIdx = -1;
     function markWords() {
@@ -680,6 +680,10 @@ const UI = (() => {
             s.classList.toggle('lw-now', i === idx);
         });
     }
+    // 20 checks a second is plenty for words, and unlike an every-frame
+    // loop it leaves the main thread idle between them (the animated cover
+    // stuttered with lyrics on, 2026-12-08).
+    const WORD_TICK_MS = 50;
     function wordLoop() {
         if (wordFrame) return;
         const step = () => {
@@ -688,9 +692,9 @@ const UI = (() => {
             if (!lyricsLines || box.hidden || !Player.isPlaying()) return;
             followLyrics(Player.time().t);
             markWords();
-            wordFrame = requestAnimationFrame(step);
+            wordFrame = setTimeout(step, WORD_TICK_MS);
         };
-        wordFrame = requestAnimationFrame(step);
+        wordFrame = setTimeout(step, WORD_TICK_MS);
     }
 
     // Wide screens make room beside the cover only while lines are on show

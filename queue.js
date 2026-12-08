@@ -37,18 +37,22 @@ const Queue = (() => {
      * song with vocals — are listed, counted and played only when Instrumental
      * is the one category ticked. The game soundtracks' instrumentals are in
      * a gameplay playlist too, so they're ordinary songs.
-     * Returns { id, shown } for opts.versions; id is null when there's no
-     * playlist named Instrumental.
+     * Returns { id, shown, karaoke } for opts.versions; id is null when
+     * there's no playlist named Instrumental. karaoke: the keys of songs that
+     * are another song's karaoke track (karaokeOf). Those are never listed,
+     * counted or played on their own, whatever is ticked: Karaoke plays them
+     * under their song's lyrics instead (Ryan, 2026-12-08).
      */
     function instrumentalVersions(playlists, songs, excluded) {
+        const karaoke = karaokeKeys(songs);
         const p = (playlists || []).find((x) => /^\s*instrumental\s*$/i.test(x.name));
-        if (!p) return { id: null, shown: true };
+        if (!p) return { id: null, shown: true, karaoke };
         // "Uncategorized" only counts as a category when it's on offer
         // (the filter lists it only when some song has no playlist).
         const looseTicked = !excluded.has(UNCATEGORIZED) && songs.some((s) => !(s.playlists || []).length);
         const shown = !excluded.has(p.id) && !looseTicked &&
             playlists.every((x) => x.id === p.id || excluded.has(x.id));
-        return { id: p.id, shown };
+        return { id: p.id, shown, karaoke };
     }
 
     function isInstrumentalVersion(song, versions) {
@@ -72,6 +76,7 @@ const Queue = (() => {
     }
 
     function inTickedPlaylist(song, excluded, versions) {
+        if (versions && versions.karaoke && versions.karaoke.has(song.key)) return false;
         if (versions && !versions.shown && isInstrumentalVersion(song, versions)) return false;
         const ids = song.playlists && song.playlists.length ? song.playlists : [UNCATEGORIZED];
         for (const id of ids) if (!excluded.has(id)) return true;
@@ -208,6 +213,19 @@ const Queue = (() => {
         return null;
     }
 
+    /** The keys of every song that is some song's karaoke track (karaokeOf), in one pass. */
+    function karaokeKeys(songs) {
+        const titles = new Set();
+        for (const s of songs || []) if (!s.instrumental && s.lyrics) titles.add(String(s.label || '').trim().toLowerCase());
+        const keys = new Set();
+        for (const s of songs || []) {
+            if (!s.instrumental) continue;
+            const m = /^(.*?)\s*-\s*instrumental\s*$/i.exec(String(s.label || '').trim());
+            if (m && titles.has(m[1].toLowerCase())) keys.add(s.key);
+        }
+        return keys;
+    }
+
     /** When a song became available: the later of when it was made and when it was added. */
     function arrivedAt(song) {
         const c = Date.parse(song.created), a = Date.parse(song.added);
@@ -239,6 +257,6 @@ const Queue = (() => {
         return inTickedPlaylist(song, opts.excludedPlaylists, opts.versions);
     }
 
-    return { instrumentalVersions, isInstrumentalVersion, karaokeOf, UNCATEGORIZED, arrivedAt, newSince, newQueueEligible, inRotation, explicitOk, inSoundtrack, inTickedPlaylist, newness, popularity, weight,
+    return { instrumentalVersions, isInstrumentalVersion, karaokeOf, karaokeKeys, UNCATEGORIZED, arrivedAt, newSince, newQueueEligible, inRotation, explicitOk, inSoundtrack, inTickedPlaylist, newness, popularity, weight,
              pickShuffle, pickNextInOrder, sortSongs };
 })();

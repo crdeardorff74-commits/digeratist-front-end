@@ -404,7 +404,9 @@ const UI = (() => {
         const excluded = new Set(Settings.readJson('excludedPlaylists'));
         // Counted the way the list shows them: one song per explicit/clean pair.
         const hideExplicit = Settings.read('hideExplicit');
-        const songs = Catalog.all().filter((s) => Queue.explicitOk(s, hideExplicit));
+        // Karaoke tracks are never listed (Queue.karaokeKeys), so not counted.
+        const karaoke = Queue.karaokeKeys(Catalog.all());
+        const songs = Catalog.all().filter((s) => Queue.explicitOk(s, hideExplicit) && !karaoke.has(s.key));
         const cats = Catalog.playlists().map((p) => ({ id: p.id, name: p.name,
             count: songs.filter((s) => (s.playlists || []).includes(p.id)).length }));
         const loose = songs.filter((s) => !(s.playlists || []).length).length;
@@ -473,8 +475,8 @@ const UI = (() => {
         // The total leaves out the other half of each explicit/clean pair: only
         // one of the two can ever play, so with everything in play it reads
         // "270 of 270", not "of 271" (Ryan, 2026-12-06).
-        // Hidden instrumental versions aren't in it either.
-        const total = all.filter((s) => Queue.explicitOk(s, hideExplicit) &&
+        // Hidden instrumental versions and karaoke tracks aren't in it either.
+        const total = all.filter((s) => Queue.explicitOk(s, hideExplicit) && !versions.karaoke.has(s.key) &&
             !(Queue.isInstrumentalVersion(s, versions) && !versions.shown)).length;
         // Say how many the ⊘ rating keeps out: in Everything mode with every
         // playlist ticked it's the only reason a song is missing, and the bare

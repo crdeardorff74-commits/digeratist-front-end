@@ -342,11 +342,16 @@ const UI = (() => {
         renderStatus();
     }
 
-    // An always-visible mute toggle beside the progress bar, so silence is
-    // never a mystery hidden in Settings (Ryan, 2026-12-07). Volume 0 shows
-    // as muted too.
+    // An always-visible mute toggle, so silence is never a mystery hidden in
+    // Settings (Ryan, 2026-12-07), at the left of a volume bar under the
+    // time bar (Ryan, 2026-12-08). Volume 0 shows as muted too.
+    let volDragging = false;
     function renderMuted() {
         const silent = Settings.read('muted') || Settings.read('volume') <= 0;
+        const vol = $('volume'), pct = Math.round(Settings.read('volume') * 100);
+        if (document.activeElement !== vol || !volDragging) vol.value = pct;
+        vol.style.setProperty('--v', pct + '%');
+        vol.classList.toggle('off', silent);
         const btn = $('muteBtn'), label = I18n.t(silent ? 'muted.unmute' : 'settings.mute');
         btn.classList.toggle('muted', silent);
         btn.setAttribute('aria-pressed', String(silent));
@@ -787,6 +792,14 @@ const UI = (() => {
                 if (Settings.read('volume') <= 0) Settings.write('volume', 0.5);
             } else Settings.write('muted', true);
         });
+        // Moving the volume bar unmutes, as Windows does.
+        const vol = $('volume');
+        vol.addEventListener('input', () => {
+            volDragging = true;
+            Settings.write('volume', Math.max(0, Math.min(1, vol.value / 100)));
+            if (Settings.read('muted') && vol.value > 0) Settings.write('muted', false);
+        });
+        vol.addEventListener('change', () => { volDragging = false; });
         const seek = $('seek');
         seek.addEventListener('input', () => {
             seeking = true;

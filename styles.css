@@ -324,7 +324,23 @@ svg { width: 1.4em; height: 1.4em; fill: currentColor; display: block; }
 .rating-lg .r-never { font-size: 1.6rem; }
 .rating-sm .r-never { font-size: 0.85rem; }
 
-.progress { display: flex; align-items: center; gap: 0.6rem; width: 100%; max-width: 30rem; }
+/* The volume bar with the mute button on its left, like Windows' quick
+   settings, and the time bar under it (Ryan, 2026-12-08). The mute button
+   shares the elapsed time's column, so both bars start at the same x. */
+.progress {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center; gap: 0.35rem 0.6rem; width: 100%; max-width: 30rem;
+}
+.progress .mute-btn { grid-row: 1; grid-column: 1; justify-self: center; }
+.progress .vol { grid-row: 1; grid-column: 2; }
+.progress #tCur { grid-row: 2; grid-column: 1; }
+.progress #seek { grid-row: 2; grid-column: 2; }
+.progress #tDur { grid-row: 2; grid-column: 3; }
+/* The volume bar fills up to the thumb (--v, 0..100%, set by digeratist.js). */
+.vol {
+    background: linear-gradient(to right, var(--accent-2) var(--v, 100%), rgba(255, 255, 255, 0.18) var(--v, 100%));
+}
+.vol.off { background: linear-gradient(to right, rgba(255, 255, 255, 0.35) var(--v, 100%), rgba(255, 255, 255, 0.18) var(--v, 100%)); }
 .time { font-variant-numeric: tabular-nums; font-size: 0.8em; color: var(--muted); min-width: 2.8em; }
 input[type="range"] {
     -webkit-appearance: none; appearance: none;
@@ -358,7 +374,7 @@ input[type="range"]::-moz-range-thumb {
 .play-btn .i-pause, .play-btn.playing .i-play { display: none; }
 .play-btn.playing .i-pause { display: block; }
 
-.mute-btn { flex: none; width: 2.2rem; height: 2.2rem; margin-left: -0.3rem; color: var(--muted); }
+.mute-btn { flex: none; width: 2.2rem; height: 2.2rem; color: var(--muted); }
 .mute-btn svg { width: 1.25rem; height: 1.25rem; }
 .mute-btn .i-muted, .mute-btn.muted .i-vol { display: none; }
 .mute-btn.muted .i-muted { display: block; }

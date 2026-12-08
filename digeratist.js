@@ -343,8 +343,8 @@ const UI = (() => {
     }
 
     // An always-visible mute toggle, so silence is never a mystery hidden in
-    // Settings (Ryan, 2026-12-07), at the left of a volume bar under the
-    // time bar (Ryan, 2026-12-08). Volume 0 shows as muted too.
+    // Settings (Ryan, 2026-12-07), at the left of a volume bar below the
+    // transport controls (Ryan, 2026-12-08). Volume 0 shows as muted too.
     let volDragging = false;
     function renderMuted() {
         const silent = Settings.read('muted') || Settings.read('volume') <= 0;

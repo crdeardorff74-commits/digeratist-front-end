@@ -132,30 +132,52 @@ const UI = (() => {
         });
     }
 
-    // ── Animated covers (Ryan, 2026-12-08) ─────────────────────────
-    // Songs whose Suno cover is a video get it as a silent loop over the
-    // still, on the big cover only (list thumbnails and the media controls
-    // keep the still). The still shows until the video is actually playing,
+    // ── Full-shape and animated covers (Ryan, 2026-12-08) ──────────
+    // The big cover shows the uncropped image (most are portrait, 9:16) in
+    // its own shape; lists, the backdrop and the media controls keep the
+    // square crop. Songs whose Suno cover is a video get it as a silent loop
+    // over the still. The still shows until the video is actually playing,
     // and stays with reduced motion on. The loop runs while the song plays.
-    let animatedKeys = new Set();
+    // full/index.json gives each cover's shape before it loads; the last
+    // copy is kept in localStorage so a reload doesn't start square.
+    const FULL_KEY = `${PROJECT_SLUG}_fullCovers_v1`;
+    let fullCovers = {};
+    try { fullCovers = JSON.parse(localStorage.getItem(FULL_KEY)) || {}; } catch (e) { fullCovers = {}; }
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-    function loadAnimated() {
+    function loadFullCovers() {
         // Always re-checked: the image host caches files for a week.
-        return fetch(AppConfig.COVERS_BASE_URL + 'animated.json', { cache: 'no-cache' })
+        return fetch(AppConfig.COVERS_BASE_URL + 'full/index.json', { cache: 'no-cache' })
             .then((r) => (r.ok ? r.json() : null))
             .then((d) => {
-                if (!d || !Array.isArray(d.keys)) return;
-                animatedKeys = new Set(d.keys);
-                renderCoverVideo(Player.current());
+                if (!d || !d.covers || typeof d.covers !== 'object') return;
+                fullCovers = d.covers;
+                try { localStorage.setItem(FULL_KEY, JSON.stringify(fullCovers)); } catch (e) { /* private mode */ }
+                renderNowPlaying();
             })
             .catch(() => {});
     }
 
+    /** The cover's own name (a clean version wears its original's), or null. */
+    function coverKey(song) {
+        const base = AppConfig.COVERS_BASE_URL;
+        const url = song && song.cover;
+        if (!url || !url.startsWith(base)) return null;
+        const name = url.slice(base.length);
+        return name.includes('/') ? null : decodeURIComponent(name.replace(/\.[a-z]+$/i, ''));
+    }
+
+    function fullCover(song) {
+        const k = coverKey(song);
+        const e = k && fullCovers[k];
+        return e && e.r > 0 ? { key: k, r: e.r, video: !!e.v } : null;
+    }
+
     function renderCoverVideo(song) {
         const vid = $('coverVid');
-        const url = song && animatedKeys.has(song.key) && !reducedMotion.matches
-            ? AppConfig.COVERS_BASE_URL + encodeURIComponent(song.key) + '.mp4' : null;
+        const full = fullCover(song);
+        const url = full && full.video && !reducedMotion.matches
+            ? AppConfig.COVERS_BASE_URL + 'full/' + encodeURIComponent(full.key) + '.mp4' : null;
         if (!url) {
             if (vid.dataset.src) {
                 vid.hidden = true;
@@ -182,6 +204,13 @@ const UI = (() => {
     }
 
     function initCoverVideo() {
+        // The big cover's width, for the lyrics column beside it (styles.css
+        // --ly-w): its size comes from the panel's leftover height and its
+        // shape, which CSS can't hand to a sibling calculation.
+        const wrap = $('coverWrap');
+        if (window.ResizeObserver) {
+            new ResizeObserver(() => wrap.style.setProperty('--cw', wrap.offsetWidth + 'px')).observe(wrap);
+        }
         const vid = $('coverVid');
         vid.addEventListener('playing', () => { vid.hidden = false; });
         vid.addEventListener('error', () => { vid.hidden = true; });
@@ -228,11 +257,23 @@ const UI = (() => {
 
         ph.style.setProperty('--hue', hueFor(song.key));
         if (song.cover) {
+            // The full image in its own shape when there is one, else the square.
+            const full = fullCover(song);
+            const src = full ? AppConfig.COVERS_BASE_URL + 'full/' + encodeURIComponent(full.key) + '.jpg' : song.cover;
+            $('coverWrap').style.setProperty('--cr', full ? String(full.r) : '1');
             cover.hidden = false;
-            cover.onerror = () => { cover.hidden = true; $('backdrop').style.backgroundImage = ''; };
-            if (cover.getAttribute('src') !== song.cover) cover.src = song.cover;
+            cover.onerror = () => {
+                if (cover.getAttribute('src') !== song.cover) {      // full one missing: the square
+                    $('coverWrap').style.setProperty('--cr', '1');
+                    cover.src = song.cover;
+                    return;
+                }
+                cover.hidden = true; $('backdrop').style.backgroundImage = '';
+            };
+            if (cover.getAttribute('src') !== src) cover.src = src;
             $('backdrop').style.backgroundImage = `url("${song.cover.replace(/"/g, '%22')}")`;
         } else {
+            $('coverWrap').style.setProperty('--cr', '1');
             cover.hidden = true;
             cover.removeAttribute('src');
             $('backdrop').style.backgroundImage = '';
@@ -844,7 +885,7 @@ const UI = (() => {
     function onCatalog() {
         catalogReady = true;
         catalogFailed = false;
-        loadAnimated();   // a new song may have brought its animated cover
+        loadFullCovers();   // a new song may have brought its cover
         const before = Player.newQueueLength();
         Player.refreshNewQueue();
         resumeAfterUpdate();

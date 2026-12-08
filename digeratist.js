@@ -527,8 +527,9 @@ const UI = (() => {
         lyricsRoom();
         // Back from a pause: straight to the line being sung.
         if (wasHidden && !box.hidden && lyricsFor === song.key) followLyrics(Player.time().t, true);
+        if (!box.hidden) wordLoop();
         if (!refetch && lyricsFor === song.key) return;
-        lyricsFor = song.key; lyricsLines = null; lyricsIdx = -1;
+        lyricsFor = song.key; lyricsLines = null; lyricsIdx = -1; wordLine = -1; wordIdx = -1;
         box.innerHTML = '';
         box.classList.remove('untimed');
         box.classList.add('waiting');   // until the first line is sung
@@ -546,10 +547,51 @@ const UI = (() => {
             // Words only: no first line to wait for.
             if (!Lyrics.timed(lines)) { box.classList.remove('waiting'); lyricsRoom(); }
             box.innerHTML = '<div class="ly-pad"></div>'
-                + lines.map((l, i) => (l.x ? `<p class="ly" data-i="${i}">${esc(l.x)}</p>` : '<p class="ly-gap"></p>')).join('')
+                + lines.map((l, i) => {
+                    if (!l.x) return '<p class="ly-gap"></p>';
+                    // Lines with word times get a span per word, for the highlight.
+                    const ws = Lyrics.words(l);
+                    const body = ws ? ws.map((w) => `<span class="lw">${esc(w)}</span>`).join(' ') : esc(l.x);
+                    return `<p class="ly" data-i="${i}">${body}</p>`;
+                }).join('')
                 + '<div class="ly-pad"></div>';
             followLyrics(Player.time().t, true);
+            wordLoop();
         });
+    }
+
+    // The current word (Ryan, 2026-12-08). The audio's timeupdate comes only
+    // about four times a second, too coarse for words, so while lyrics show
+    // and the song plays, each animation frame reads the time itself. Words
+    // already sung in the line stay lit; the one being sung is highlighted.
+    let wordFrame = 0, wordLine = -1, wordIdx = -1;
+    function markWords() {
+        const box = $('lyrics');
+        const line = lyricsLines && lyricsLines[lyricsIdx];
+        const idx = lyricsIdx >= 0 && Lyrics.words(line) ? Lyrics.wordAt(line, Player.time().t) : -1;
+        if (lyricsIdx === wordLine && idx === wordIdx) return;
+        if (wordLine !== lyricsIdx) {
+            box.querySelectorAll('.lw.sung, .lw.lw-now').forEach((s) => s.classList.remove('sung', 'lw-now'));
+        }
+        wordLine = lyricsIdx; wordIdx = idx;
+        const p = lyricsIdx >= 0 ? box.querySelector(`.ly[data-i="${lyricsIdx}"]`) : null;
+        if (!p) return;
+        p.querySelectorAll('.lw').forEach((s, i) => {
+            s.classList.toggle('sung', i < idx);
+            s.classList.toggle('lw-now', i === idx);
+        });
+    }
+    function wordLoop() {
+        if (wordFrame) return;
+        const step = () => {
+            wordFrame = 0;
+            const box = $('lyrics');
+            if (!lyricsLines || box.hidden || !Player.isPlaying()) return;
+            followLyrics(Player.time().t);
+            markWords();
+            wordFrame = requestAnimationFrame(step);
+        };
+        wordFrame = requestAnimationFrame(step);
     }
 
     // Wide screens make room beside the cover only while lines are on show

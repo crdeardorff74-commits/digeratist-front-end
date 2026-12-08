@@ -635,8 +635,14 @@ select option { background: var(--panel-strong); }
 }
 .ly:hover { color: rgba(241, 240, 255, 0.7); }
 .ly.ly-now { color: var(--text); transform: scale(1.06); }
+/* Word highlight (2026-12-08): in the line being sung, words still to come
+   are a step dimmer, sung ones full white, and the current one glows. */
+.ly.ly-now .lw { color: rgba(241, 240, 255, 0.62); transition: color 0.12s, text-shadow 0.12s; }
+.ly.ly-now .lw.sung { color: var(--text); }
+.ly.ly-now .lw.lw-now { color: var(--accent-2); text-shadow: 0 0 0.6em rgba(61, 224, 255, 0.55); }
 .ly-gap { height: 0.9em; margin: 0; }
 .lyrics.untimed .ly { color: var(--text); cursor: default; }
+@media (prefers-reduced-motion: reduce) { .ly.ly-now .lw { transition: none; } }
 .ly-msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .ly, .lyrics, .cover-wrap { transition: none; } }
 

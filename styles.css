@@ -506,9 +506,10 @@ select option { background: var(--panel-strong); }
 @media (min-width: 56rem) and (min-height: 32.01rem) {
     body { height: 100dvh; overflow: hidden; }
     .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); transition: grid-template-columns 0.4s ease; }
-    /* A song with lyrics on: the now-playing pane takes two thirds of the
-       width, so lyric lines beside the cover rarely wrap (Ryan, 2026-12-08). */
-    .layout:has(.cover-wrap.has-lyrics) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+    /* A song with lyrics on: the now-playing pane widens just enough for the
+       cover plus a ~44rem lyrics column (Please Hold's longest line, enlarged,
+       fits), never past two thirds (Ryan, 2026-12-08: 2/3 was too wide). */
+    .layout:has(.cover-wrap.has-lyrics) { grid-template-columns: minmax(0, min(72rem, 66.67%)) minmax(0, 1fr); }
     .now { justify-content: center; }
     .library-toggle, .close-lib { display: none; }
 }

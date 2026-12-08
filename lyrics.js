@@ -24,6 +24,12 @@ const Lyrics = (() => {
     // at the line's usual spacing.
     const WORD_GAP_MAX_S = 4;
     const WORD_STEP_S = 0.4;   // that spacing when the line has none to go by
+    // Lines the song doesn't sing as written (a repeat Suno skipped) are still
+    // placed by the aligner, crammed against their neighbours: 59 songs have
+    // runs of lines a fraction of a second apart, which flashed past (Ryan,
+    // 2026-12-08, What The Flock). A line that starts less than this before
+    // the next timed line can't have been sung there, so it never lights.
+    const CRAM_S = 0.5;
 
     const cache = new Map();   // key → Promise<lines | null>
 
@@ -39,12 +45,28 @@ const Lyrics = (() => {
         return cache.get(song.key);
     }
 
-    /** Index of the line being sung at t seconds (the last timed line started), or -1. */
-    function lineAt(lines, t) {
-        let idx = -1;
+    /** Indexes of crammed lines (see CRAM_S), worked out once per song. */
+    function crammed(lines) {
+        if (lines._cram) return lines._cram;
+        const out = new Set();
+        let prev = -1;
         for (let i = 0; i < lines.length; i++) {
             const l = lines[i];
             if (!l.x || l.t == null) continue;
+            if (prev >= 0 && l.t - lines[prev].t < CRAM_S) out.add(prev);
+            prev = i;
+        }
+        Object.defineProperty(lines, '_cram', { value: out });
+        return out;
+    }
+
+    /** Index of the line being sung at t seconds (the last timed line started), or -1. */
+    function lineAt(lines, t) {
+        let idx = -1;
+        const cram = crammed(lines);
+        for (let i = 0; i < lines.length; i++) {
+            const l = lines[i];
+            if (!l.x || l.t == null || cram.has(i)) continue;
             if (l.t - LEAD_S <= t) idx = i; else break;
         }
         return idx;
@@ -95,5 +117,5 @@ const Lyrics = (() => {
     /** The catalogue changed: a fix made on the admin page shows on the next fetch. */
     function clear() { cache.clear(); }
 
-    return { get, lineAt, words, wordAt, wordTimes, timed, clear, LEAD_S, WORD_GAP_MAX_S };
+    return { get, lineAt, words, wordAt, wordTimes, crammed, timed, clear, LEAD_S, WORD_GAP_MAX_S, CRAM_S };
 })();

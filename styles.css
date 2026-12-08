@@ -661,7 +661,7 @@ select option { background: var(--panel-strong); }
     @container now (min-width: 40rem) {
         .cover-wrap.has-lyrics {
             --ly-gap: 1.75rem;
-            --ly-w: min(42rem, calc(100cqw - min(100cqw, 22rem, 42dvh) - var(--ly-gap)));
+            --ly-w: min(56rem, calc(100cqw - min(100cqw, 22rem, 42dvh) - var(--ly-gap)));
             overflow: visible;
             transition: margin-right 0.5s ease;
         }

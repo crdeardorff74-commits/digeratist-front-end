@@ -615,7 +615,19 @@ const UI = (() => {
     const LYRICS_HOLD_MS = 4000;
     let lyricsFor = null, lyricsLines = null, lyricsIdx = -1, lyricsHold = 0;
 
+    // Karaoke (Ryan, 2026-12-08): shown for songs that have an instrumental
+    // version; on, that version plays under the lyrics (player.js).
+    function renderKaraoke() {
+        const has = !!Player.karaokeSong();
+        const on = has && Settings.read('karaoke');
+        const btn = $('karaokeBtn');
+        btn.hidden = !has;
+        btn.classList.toggle('on', on);
+        btn.setAttribute('aria-pressed', String(on));
+    }
+
     function renderLyrics(refetch) {
+        renderKaraoke();
         const cur = Player.current();
         // The catalogue's copy: its lyrics flag is current after a refresh.
         const song = cur && (Catalog.get(cur.key) || cur);
@@ -735,6 +747,11 @@ const UI = (() => {
     function initLyrics() {
         const box = $('lyrics');
         $('lyricsBtn').addEventListener('click', () => Settings.write('showLyrics', !Settings.read('showLyrics')));
+        $('karaokeBtn').addEventListener('click', () => {
+            const on = !Settings.read('karaoke');
+            Settings.write('karaoke', on);
+            if (on && !Settings.read('showLyrics')) Settings.write('showLyrics', true);   // karaoke is singing along
+        });
         const hold = () => { lyricsHold = Date.now() + LYRICS_HOLD_MS; };
         box.addEventListener('wheel', hold, { passive: true });
         box.addEventListener('touchmove', hold, { passive: true });
@@ -799,6 +816,7 @@ const UI = (() => {
             mute: () => Settings.write('muted', !Settings.read('muted')),
             shuffle: () => $('shuffleBtn').click(),
             lyrics: () => { if (!$('lyricsBtn').hidden) $('lyricsBtn').click(); },
+            karaoke: () => { if (!$('karaokeBtn').hidden) $('karaokeBtn').click(); },
             repeat: cycleRepeat,
             rate0: () => rateCurrent(0), rate1: () => rateCurrent(1),
             rate2: () => rateCurrent(2), rate3: () => rateCurrent(3),
@@ -936,7 +954,7 @@ const UI = (() => {
         Settings.onChange((name) => {
             if (['mode', 'soundtrack', 'excludedPlaylists', 'hideExplicit', 'sort'].includes(name)) { queueRender(); renderNowRating(); }
             if (name === 'shuffle' || name === 'repeat') renderTransport();
-            if (name === 'showLyrics') renderLyrics();
+            if (name === 'showLyrics' || name === 'karaoke') renderLyrics();
             if (name === 'muted' || name === 'volume') renderMuted();
         });
         renderMuted();

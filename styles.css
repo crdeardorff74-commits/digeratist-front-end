@@ -630,6 +630,8 @@ select option { background: var(--panel-strong); }
 .lyrics-btn:hover { background: rgba(0, 0, 0, 0.7); }
 .lyrics-btn.on { background: var(--accent-2); color: var(--bg); }
 .lyrics-btn svg { width: 1.3rem; height: 1.3rem; }
+/* Karaoke sits just left of the lyrics button. */
+.karaoke-btn { right: 3.4rem; }
 .lyrics {
     position: absolute; inset: 0; z-index: 1;
     overflow-y: auto; overscroll-behavior: contain;

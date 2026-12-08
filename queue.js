@@ -191,6 +191,23 @@ const Queue = (() => {
         return out;
     }
 
+    /**
+     * Karaoke (Ryan, 2026-12-08): a song's instrumental version is the
+     * instrumental titled "<its title> - INSTRUMENTAL". A clean version has
+     * its original's title, so it gets the same one. Only songs with lyrics
+     * have one (karaoke is singing along to them). → song or null.
+     */
+    function karaokeOf(song, songs) {
+        if (!song || song.instrumental || !song.lyrics) return null;
+        const want = String(song.label || '').trim().toLowerCase();
+        for (const s of songs || []) {
+            if (!s.instrumental || s === song) continue;
+            const m = /^(.*?)\s*-\s*instrumental\s*$/i.exec(String(s.label || '').trim());
+            if (m && m[1].toLowerCase() === want) return s;
+        }
+        return null;
+    }
+
     /** When a song became available: the later of when it was made and when it was added. */
     function arrivedAt(song) {
         const c = Date.parse(song.created), a = Date.parse(song.added);
@@ -222,6 +239,6 @@ const Queue = (() => {
         return inTickedPlaylist(song, opts.excludedPlaylists, opts.versions);
     }
 
-    return { instrumentalVersions, isInstrumentalVersion, UNCATEGORIZED, arrivedAt, newSince, newQueueEligible, inRotation, explicitOk, inSoundtrack, inTickedPlaylist, newness, popularity, weight,
+    return { instrumentalVersions, isInstrumentalVersion, karaokeOf, UNCATEGORIZED, arrivedAt, newSince, newQueueEligible, inRotation, explicitOk, inSoundtrack, inTickedPlaylist, newness, popularity, weight,
              pickShuffle, pickNextInOrder, sortSongs };
 })();

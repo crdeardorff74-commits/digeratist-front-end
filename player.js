@@ -40,6 +40,8 @@ const Player = (() => {
     // must still find songs that arrived between the previous session and now.
     let sessionSince = 0;
     const playedNew = new Set();  // queued new songs already played this session
+    let currentSrc = '';          // the file playing: current's own, or its instrumental (karaoke)
+    let swapping = false;         // switching file mid-song (karaoke on/off)
 
     const songListeners = [], stateListeners = [], timeListeners = [];
     const emit = (list, ...args) => { for (const fn of list) fn(...args); };
@@ -109,7 +111,8 @@ const Player = (() => {
         playedThisSession.add(song.key);
         stopped = false;
         playedSeconds = 0; lastTick = null; listenSent = false;
-        audio.src = Catalog.audioUrl(song);
+        swapping = false;
+        audio.src = currentSrc = sourceFor(song);
         if (startAt > 0) {
             const seekOnce = () => { audio.removeEventListener('loadedmetadata', seekOnce); try { audio.currentTime = startAt; } catch (e) {} };
             audio.addEventListener('loadedmetadata', seekOnce);
@@ -121,6 +124,39 @@ const Player = (() => {
         updateMediaSession();
         emit(songListeners, song);
     }
+
+    // ── Karaoke (Ryan, 2026-12-08) ─────────────────────────────────
+    // With Karaoke on, a song that has an instrumental version (Queue.karaokeOf)
+    // plays that file instead; everything else about it (title, lyrics,
+    // ratings, listens) stays the song's own.
+    function karaokeSong(song) { return song ? Queue.karaokeOf(song, Catalog.all()) : null; }
+    function sourceFor(song) {
+        const inst = Settings.read('karaoke') ? karaokeSong(song) : null;
+        return Catalog.audioUrl(inst || song);
+    }
+
+    /** Karaoke switched (or the catalogue changed): swap files at the same second. */
+    function refreshSource() {
+        if (!current) return;
+        const url = sourceFor(current);
+        if (url === currentSrc) return;
+        const t = audio.currentTime || 0, wasPlaying = !audio.paused && !stopped;
+        swapping = true;
+        lastTick = null;
+        audio.src = currentSrc = url;
+        const resumeAt = () => {
+            audio.removeEventListener('loadedmetadata', resumeAt);
+            // The two files can differ in length: past the end, start the last moments.
+            try { audio.currentTime = isFinite(audio.duration) ? Math.min(t, Math.max(0, audio.duration - 1)) : t; } catch (e) {}
+            swapping = false;
+            if (wasPlaying) {
+                const p = audio.play();
+                if (p && p.catch) p.catch(() => emit(stateListeners));
+            }
+        };
+        audio.addEventListener('loadedmetadata', resumeAt);
+    }
+    Settings.onChange((name) => { if (name === 'karaoke') refreshSource(); });
 
     /** Cue without playing (startup: browsers block audio before a tap). */
     function cue(song, startAt, detour) { if (song) load(song, startAt || 0, detour); }
@@ -267,7 +303,7 @@ const Player = (() => {
         }
         emit(stateListeners);
     });
-    audio.addEventListener('pause', () => { lastTick = null; savePosition(true); emit(stateListeners); });
+    audio.addEventListener('pause', () => { lastTick = null; if (!swapping) savePosition(true); emit(stateListeners); });
     audio.addEventListener('ended', () => {
         countListen(true);
         // Finished: the spot is this song done, so a reopen carries on after it.
@@ -305,7 +341,7 @@ const Player = (() => {
     }
 
     function savePosition(force) {
-        if (!current || currentIsDetour) return;   // a detour never moves the saved spot
+        if (!current || currentIsDetour || swapping) return;   // a detour never moves the saved spot
         const t = audio.currentTime || 0;
         if (force || Math.abs(t - lastSavedPos) >= 5) {
             lastSavedPos = t;
@@ -361,7 +397,8 @@ const Player = (() => {
 
     return {
         init, cue, cueStartup, snapshot, resume, play, pause, toggle, next, prev, seek, reconsider,
-        refreshNewQueue, newQueueLength, isEligible, pool, ordered,
+        refreshNewQueue, newQueueLength, isEligible, pool, ordered, refreshSource,
+        karaokeSong: () => karaokeSong(current),
         current: () => current,
         playedThisSession: () => playedThisSession.size,
         sessionSince: () => sessionSince,

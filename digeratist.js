@@ -778,7 +778,7 @@ const UI = (() => {
         $('prevBtn').addEventListener('click', () => Player.prev());
         $('shuffleBtn').addEventListener('click', () => {
             Settings.write('shuffle', !Settings.read('shuffle'));
-            toast(I18n.t(Settings.read('shuffle') ? 'shuffle.on' : 'shuffle.off'));
+            toast(I18n.t(!Settings.read('shuffle') ? 'shuffle.off' : Settings.read('shuffleNewer') ? 'shuffle.on' : 'shuffle.onPlain'));
         });
         $('repeatBtn').addEventListener('click', cycleRepeat);
         $('muteBtn').addEventListener('click', () => {

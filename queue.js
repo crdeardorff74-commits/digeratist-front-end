@@ -101,8 +101,13 @@ const Queue = (() => {
         return SHUFFLE_POP_MIN + (SHUFFLE_POP_MAX - SHUFFLE_POP_MIN) * p;
     }
 
-    /** Shuffle weight = newness × popularity. */
-    function weight(song, now) { return newness(song, now) * popularity(song); }
+    /**
+     * Shuffle weight = newness × popularity. favorNew false (the Settings
+     * switch, Ryan 2026-12-08) leaves newness out: popularity alone.
+     */
+    function weight(song, now, favorNew) {
+        return (favorNew === false ? 1 : newness(song, now)) * popularity(song);
+    }
 
     /**
      * Weighted random pick from `pool` among songs NOT yet played this
@@ -110,16 +115,16 @@ const Queue = (() => {
      * song in the pool has played, returns a pick from the whole pool
      * (still never the current song) with `newCycle: true`, and the caller
      * starts a fresh bag. Returns { song, newCycle } or null for an empty
-     * pool. `rand` is injectable for tests.
+     * pool. `rand` is injectable for tests; favorNew as for weight().
      */
-    function pickShuffle(pool, currentKey, played, now, rand) {
+    function pickShuffle(pool, currentKey, played, now, rand, favorNew) {
         rand = rand || Math.random;
         if (!pool.length) return null;
         if (pool.length === 1) return { song: pool[0], newCycle: played.has(pool[0].key) };
         let candidates = pool.filter((s) => s.key !== currentKey && !played.has(s.key));
         let newCycle = false;
         if (!candidates.length) { candidates = pool.filter((s) => s.key !== currentKey); newCycle = true; }
-        const weights = candidates.map((s) => weight(s, now));
+        const weights = candidates.map((s) => weight(s, now, favorNew));
         let total = 0;
         for (const w of weights) total += w;
         let r = rand() * total;

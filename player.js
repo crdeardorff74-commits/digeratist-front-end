@@ -9,7 +9,8 @@
  *   3. after detours (new songs, a shared link) or on a fresh start: the
  *      saved spot — the song left part-way resumes, else the order goes on
  *      from the song after it;
- *   4. shuffle on  → weighted random, newer songs more likely (Queue.pickShuffle);
+ *   4. shuffle on  → weighted random, newer songs more likely unless the
+ *      listener turned that off in Settings (Queue.pickShuffle);
  *      shuffle off (the default) → the next song in rotation in library
  *      order, newest first.
  * Selection rules live in queue.js; this file only applies them.
@@ -253,7 +254,7 @@ const Player = (() => {
             }
         }
         if (Settings.read('shuffle')) {
-            const pick = Queue.pickShuffle(pool(), key, playedThisSession, Date.now());
+            const pick = Queue.pickShuffle(pool(), key, playedThisSession, Date.now(), null, Settings.read('shuffleNewer'));
             if (!pick) return null;
             if (pick.newCycle) { playedThisSession.clear(); if (key) playedThisSession.add(key); }
             return { song: pick.song };

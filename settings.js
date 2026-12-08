@@ -18,6 +18,7 @@ const Settings = (() => {
         volume: 1,
         muted: false,
         hideExplicit: false,
+        shuffleNewer: true,            // shuffle favours newer songs (switchable since 2026-12-08)
         karaoke: false,                // play a song's instrumental version under its lyrics, where it has one
         showLyrics: true,              // lyrics over the cover, for songs that have them (on by default: Ryan, 2026-12-07)
         sort: 'newest',                // 'newest' | 'oldest' | 'title'
@@ -71,6 +72,7 @@ const Settings = (() => {
         vol.value = Math.round(read('volume') * 100);
         document.getElementById('settingMuted').checked = read('muted');
         document.getElementById('settingExplicit').checked = read('hideExplicit');
+        document.getElementById('settingShuffleNewer').checked = read('shuffleNewer');
         const lang = document.getElementById('settingLanguage');
         lang.value = I18n.getLanguage();
         UI.openOverlay('settingsOverlay');
@@ -86,6 +88,7 @@ const Settings = (() => {
         });
         document.getElementById('settingMuted').addEventListener('change', (e) => write('muted', e.target.checked));
         document.getElementById('settingExplicit').addEventListener('change', (e) => write('hideExplicit', e.target.checked));
+        document.getElementById('settingShuffleNewer').addEventListener('change', (e) => write('shuffleNewer', e.target.checked));
         document.getElementById('resetRatingsBtn').addEventListener('click', () => {
             if (confirm(I18n.t('settings.resetConfirm'))) Ratings.resetAll();
         });

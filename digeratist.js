@@ -706,7 +706,7 @@ const UI = (() => {
         const line = lyricsLines && lyricsLines[lyricsIdx];
         const t = Player.time().t;
         const idx = lyricsIdx >= 0 && Lyrics.words(line) ? Lyrics.wordAt(line, t) : -1;
-        const held = idx >= 0 && t - line.w[idx] > WORD_HOLD_S;
+        const held = idx >= 0 && t - Lyrics.wordTimes(line)[idx] > WORD_HOLD_S;
         if (lyricsIdx === wordLine && idx === wordIdx && held === wordHeld) return;
         if (wordLine !== lyricsIdx) {
             box.querySelectorAll('.lw.sung, .lw.lw-now').forEach((s) => s.classList.remove('sung', 'lw-now'));

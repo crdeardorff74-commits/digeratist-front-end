@@ -17,6 +17,13 @@ const Lyrics = (() => {
     const LEAD_S = 0.15;
     // Words need less: they're short, and the highlight should land on the beat.
     const WORD_LEAD_S = 0.05;
+    // A word the aligner couldn't hear gets stuck to something far later: 242
+    // words across the catalogue started 4 s to over a minute after the word
+    // before them in their line ("dead" in Fuck Spiders lit 14 s late, Ryan
+    // 2026-12-08). Past this gap a word is taken to follow the one before it
+    // at the line's usual spacing.
+    const WORD_GAP_MAX_S = 4;
+    const WORD_STEP_S = 0.4;   // that spacing when the line has none to go by
 
     const cache = new Map();   // key → Promise<lines | null>
 
@@ -50,12 +57,35 @@ const Lyrics = (() => {
         return ws.length === line.w.length ? ws : null;
     }
 
+    /**
+     * The line's word start times with stranded words pulled back (see
+     * WORD_GAP_MAX_S), or null. Kept on the line so it's worked out once.
+     */
+    function wordTimes(line) {
+        if (!line || !Array.isArray(line.w)) return null;
+        if (line._w && line._wFrom === line.w) return line._w;
+        const w = line.w.slice();
+        const gaps = [];
+        for (let i = 1; i < w.length; i++) {
+            const g = w[i] - w[i - 1];
+            if (g > 0 && g <= WORD_GAP_MAX_S) gaps.push(g);
+        }
+        gaps.sort((a, b) => a - b);
+        const step = gaps.length ? gaps[gaps.length >> 1] : WORD_STEP_S;
+        for (let i = 1; i < w.length; i++) {
+            if (w[i] - w[i - 1] > WORD_GAP_MAX_S) w[i] = w[i - 1] + step;
+        }
+        line._w = w; line._wFrom = line.w;
+        return w;
+    }
+
     /** Index of the word being sung at t seconds in a line with word times, or -1. */
     function wordAt(line, t) {
         let idx = -1;
-        if (!line || !Array.isArray(line.w)) return idx;
-        for (let i = 0; i < line.w.length; i++) {
-            if (line.w[i] - WORD_LEAD_S <= t) idx = i; else break;
+        const w = wordTimes(line);
+        if (!w) return idx;
+        for (let i = 0; i < w.length; i++) {
+            if (w[i] - WORD_LEAD_S <= t) idx = i; else break;
         }
         return idx;
     }
@@ -65,5 +95,5 @@ const Lyrics = (() => {
     /** The catalogue changed: a fix made on the admin page shows on the next fetch. */
     function clear() { cache.clear(); }
 
-    return { get, lineAt, words, wordAt, timed, clear, LEAD_S };
+    return { get, lineAt, words, wordAt, wordTimes, timed, clear, LEAD_S, WORD_GAP_MAX_S };
 })();

@@ -3,7 +3,7 @@
 // refresh loop). /release and /rel bump both together.
 importScripts('/config.js');
 
-const APP_VERSION = '0.62';
+const APP_VERSION = '0.63';
 const CACHE_NAME = `${PROJECT_SLUG}-v${APP_VERSION}`;
 
 const CORE_ASSETS = [
@@ -11,6 +11,7 @@ const CORE_ASSETS = [
     '/index.html',
     '/styles.css',
     '/config.js',
+    '/audience.js',
     '/i18n.js',
     '/settings.js',
     '/tracking.js',

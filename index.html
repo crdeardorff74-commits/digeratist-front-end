@@ -16,7 +16,7 @@
     <link rel="preload" href="fonts/BebasNeue-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="apple-touch-icon" href="icons/icon-192x192.png">
     <link rel="stylesheet" href="styles.css">
-    <script>var PAGE_VERSION = '0.65';</script>
+    <script>var PAGE_VERSION = '0.66';</script>
 </head>
 <body>
     <div id="backdrop" class="backdrop" aria-hidden="true"></div>
@@ -139,10 +139,11 @@
 
             <div class="mode-block">
                 <div class="block-label" data-i18n="mode.title"></div>
-                <div id="modeButtons" class="segmented" role="radiogroup">
+                <div id="modeButtons" class="segmented auto" role="radiogroup">
                     <button data-mode="1" role="radio"><span class="seg-stars">★</span><span data-i18n="mode.1"></span></button>
                     <button data-mode="2" role="radio"><span class="seg-stars">★★</span><span data-i18n="mode.2"></span></button>
                     <button data-mode="3" role="radio"><span class="seg-stars">★★★</span><span data-i18n="mode.3"></span></button>
+                    <button data-mode="4" role="radio"><span class="seg-stars seg-artist">★</span><span data-i18n="mode.4"></span></button>
                 </div>
                 <div class="hint" data-i18n="mode.hint"></div>
             </div>

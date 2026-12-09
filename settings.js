@@ -11,7 +11,7 @@ const Settings = (() => {
 
     // name → default. The type of the default decides how a stored value parses.
     const DEFAULTS = {
-        mode: DEFAULT_MODE,            // listening mode: 1 / 2 / 3 stars
+        mode: DEFAULT_MODE,            // listening mode: 1 / 2 / 3 stars, or 4 = Digeratist's Favorites (ARTIST_MODE)
         soundtrack: 'all',             // 'all' or a game slug (GAMES in config.js)
         shuffle: false,                // off for a new listener: newest first, in order (Ryan, 2026-12-06)
         repeat: 'all',                 // 'off' | 'all' | 'one'

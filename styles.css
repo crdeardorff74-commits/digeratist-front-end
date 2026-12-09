@@ -418,6 +418,7 @@ input[type="range"]::-moz-range-thumb {
 .segmented button { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .segmented button.on { background: rgba(255, 255, 255, 0.14); color: var(--text); }
 .seg-stars { color: var(--star); letter-spacing: 0.05em; font-size: 0.95em; }
+.seg-artist { color: var(--accent-2); }   /* Digeratist's Favorites: his stars, not yours */
 .mode-block .hint { margin-top: 0.4rem; }
 
 .cat-block summary { cursor: pointer; font-weight: 700; padding: 0.2rem 0; }

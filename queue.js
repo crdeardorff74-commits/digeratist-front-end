@@ -25,7 +25,10 @@ const Queue = (() => {
      */
     function inRotation(song, opts) {
         const rating = opts.ratingOf(song.key);
-        if (rating <= 0 || rating < opts.mode) return false;
+        if (rating <= 0) return false;
+        // Mode 4 (ARTIST_MODE) plays Digeratist's own favourites instead of
+        // the listener's star threshold.
+        if (opts.mode === ARTIST_MODE ? !song.artistFav : rating < opts.mode) return false;
         if (!explicitOk(song, opts.hideExplicit)) return false;
         if (!inSoundtrack(song, opts.soundtrack)) return false;
         return inTickedPlaylist(song, opts.excludedPlaylists, opts.versions);

@@ -37,6 +37,7 @@ const ControlsConfig = (() => {
         'shift+code:Digit1': 'mode1',
         'shift+code:Digit2': 'mode2',
         'shift+code:Digit3': 'mode3',
+        'shift+code:Digit4': 'mode4',
         '/':           'search',
         'Escape':      'escape',
     };

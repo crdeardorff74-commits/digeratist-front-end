@@ -570,6 +570,40 @@ const UI = (() => {
 
     function setMode(m) { Settings.write('mode', m); toast(I18n.t('mode.toast', { mode: I18n.t('mode.' + m) })); }
 
+    // ── Digeratist's Favorites sync ─────────────────────────────────
+    // Ctrl+Shift+F, only in a browser opted out of tracking (?track=false,
+    // sticky): that's Digeratist's own copy. Publishes his 3-star songs as
+    // the set listening mode 4 plays. (Ryan asked for Ctrl+F4, but Chrome and
+    // Edge close the tab on it before a page ever sees the key.)
+    // Unauthenticated on purpose for now (Ryan, 2026-12-08); see the API's
+    // artist_favorites().
+    async function syncArtistFavorites() {
+        const keys = Catalog.all().filter((s) => Ratings.get(s.key) === 3).map((s) => s.key);
+        if (!keys.length) { toast(I18n.t('artistFav.none')); return; }
+        if (!confirm(I18n.t('artistFav.confirm', { n: keys.length }))) return;
+        try {
+            const res = await fetch(AppConfig.API + '/api/digeratist/artist-favorites', {
+                method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ keys }),
+            });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+            toast(I18n.t('artistFav.synced', { n: data.count }));
+            if (await Catalog.refresh()) onCatalog();
+        } catch (e) {
+            toast(I18n.t('artistFav.failed'));
+        }
+    }
+
+    function initArtistSync() {
+        document.addEventListener('keydown', (e) => {
+            if (!(e.ctrlKey && e.shiftKey && !e.altKey && !e.metaKey && e.code === 'KeyF')) return;
+            if (Tracking.enabled()) return;   // anyone else: the key does nothing
+            e.preventDefault();
+            syncArtistFavorites();
+        });
+    }
+
     // ── Title: "THE SOUNDTRACKS" exactly as wide as "DIGERATIST" ────────
     // Different fonts, and both sizes follow the viewport, so no fixed CSS can
     // match them. Measure the ink (text minus the trailing letter-spacing)
@@ -849,6 +883,7 @@ const UI = (() => {
             rate0: () => rateCurrent(0), rate1: () => rateCurrent(1),
             rate2: () => rateCurrent(2), rate3: () => rateCurrent(3),
             mode1: () => setMode(1), mode2: () => setMode(2), mode3: () => setMode(3),
+            mode4: () => setMode(ARTIST_MODE),
             search: () => { openLibrary(); $('search').focus(); },
             escape: () => { if (!closeOverlays()) closeLibrary(); },
         });
@@ -969,6 +1004,7 @@ const UI = (() => {
         initGameLinkClicks();
         initLibrary();
         initControls();
+        initArtistSync();
         initLyrics();
         initCoverVideo();
         initInstall();

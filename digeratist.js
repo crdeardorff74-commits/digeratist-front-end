@@ -259,13 +259,19 @@ const UI = (() => {
         $('npTitle').textContent = song.label;
         const bits = [];
         if (song.created) bits.push(esc(fmtDate(song.created)));
-        const pls = (song.playlists || []).map((id) => Catalog.playlistName(id)).filter(Boolean);
+        const plIds = (song.playlists || []).filter((id) => Catalog.playlistName(id));
+        const pls = plIds.map((id) => Catalog.playlistName(id));
         // A game already named in a playlist ("TANTЯO Gameplay") isn't listed
         // again on its own (Ryan, 2026-12-06); the playlist name links to it.
         const named = (slug) => GAMES[slug] && pls.some((n) => new RegExp(GAMES[slug].match, 'i').test(n));
         const games = (song.games || []).filter((g) => !named(g)).map((g) => gameLink(g));
         if (games.length) bits.push(games.join(' · '));
-        if (pls.length) bits.push(linkifyGames(esc(pls.join(' · '))));
+        // Each playlist name is a link on hover: a click narrows the Playlists
+        // filter to just that one (Ryan, 2026-12-11). A game named inside it
+        // keeps its own link to the game.
+        if (pls.length) bits.push(plIds.map((id, i) =>
+            `<span class="cat-link" data-cat="${esc(id)}" role="link" tabindex="0" title="${esc(I18n.t('filter.only'))}">${linkifyGames(esc(pls[i]))}</span>`
+        ).join(' · '));
         let badges = '';
         if (song.explicit) badges += `<span class="tag">${esc(I18n.t('song.explicit'))}</span>`;
         // Skip the tag when an "Instrumental" playlist is already named on this
@@ -529,6 +535,21 @@ const UI = (() => {
         $('catNone').addEventListener('click', () => {
             const ids = Catalog.playlists().map((p) => p.id).concat([Queue.UNCATEGORIZED]);
             Settings.writeJson('excludedPlaylists', ids);
+        });
+        // A playlist name under the song title: tick that playlist alone.
+        const onlyCat = (el) => {
+            const id = catIdFromAttr(el.dataset.cat);
+            const ids = Catalog.playlists().map((p) => p.id).concat([Queue.UNCATEGORIZED]);
+            Settings.writeJson('excludedPlaylists', ids.filter((x) => x !== id));
+            toast(I18n.t('filter.onlyToast', { name: Catalog.playlistName(id) || '' }));
+        };
+        $('npSub').addEventListener('click', (e) => {
+            const el = e.target.closest('.cat-link');
+            if (el && !e.target.closest('a.game-link')) onlyCat(el);
+        });
+        $('npSub').addEventListener('keydown', (e) => {
+            const el = e.target.closest('.cat-link');
+            if (el && e.target === el && e.key === 'Enter') { e.preventDefault(); onlyCat(el); }
         });
         $('search').addEventListener('input', queueRender);
         $('libCount').addEventListener('click', (e) => {

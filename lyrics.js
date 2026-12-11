@@ -24,6 +24,8 @@ const Lyrics = (() => {
     // at the line's usual spacing.
     const WORD_GAP_MAX_S = 4;
     const WORD_STEP_S = 0.4;   // that spacing when the line has none to go by
+    // Words starting closer together than this are spread out (see wordTimes).
+    const MIN_WORD_S = 0.1;
     // Lines the song doesn't sing as written (a repeat Suno skipped) are still
     // placed by the aligner, crammed against their neighbours: 59 songs have
     // runs of lines a fraction of a second apart, which flashed past (Ryan,
@@ -65,6 +67,14 @@ const Lyrics = (() => {
                 if (kept) { xs.push(kept); if (hasW) w.push(l.w[i]); }
             });
             if (!xs.length) continue;
+            // A first word the aligner heard far too early: the line lit
+            // seconds before it was sung ("George" 7.6 s before "Harrison sat
+            // and wrote...", Ryan 2026-12-11; 19 lines). With two or more words
+            // after it to go by, it moves up to just before the second word,
+            // and the line's time with it. (A late word is handled in wordTimes.)
+            if (hasW && w.length >= 3 && w[1] - w[0] > WORD_GAP_MAX_S) {
+                w[0] = w[1] - Math.min(Math.max(w[2] - w[1], MIN_WORD_S), WORD_STEP_S);
+            }
             const n = { x: xs.join(' ') };
             if (l.t != null) {
                 n.t = hasW ? w[0] : l.t;
@@ -161,6 +171,22 @@ const Lyrics = (() => {
         const step = gaps.length ? gaps[gaps.length >> 1] : WORD_STEP_S;
         for (let i = 1; i < w.length; i++) {
             if (w[i] - w[i - 1] > WORD_GAP_MAX_S) w[i] = w[i - 1] + step;
+        }
+        // Words the aligner started at (almost) the same moment never lit: the
+        // highlight went straight past them ("Her" in "(In Her hands)", Ryan
+        // 2026-12-11; 1829 words, 3 % of the catalogue). A run of words each
+        // starting less than MIN_WORD_S after the one before shares out the
+        // time up to the next word evenly; a run that ends the line takes the
+        // line's usual spacing (kept between 0.2 and WORD_STEP_S).
+        for (let i = 1; i < w.length; i++) {
+            if (w[i] - w[i - 1] >= MIN_WORD_S) continue;
+            const a = i - 1;
+            let b = i;
+            while (b + 1 < w.length && w[b + 1] - w[b] < MIN_WORD_S) b++;
+            const n = b - a + 1;
+            const end = b + 1 < w.length ? w[b + 1] : w[a] + n * Math.min(Math.max(step, 0.2), WORD_STEP_S);
+            for (let k = 1; k < n; k++) w[a + k] = w[a] + k * (end - w[a]) / n;
+            i = b;
         }
         line._w = w; line._wFrom = line.w;
         return w;

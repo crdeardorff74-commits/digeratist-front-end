@@ -780,11 +780,12 @@ select option { background: var(--panel-strong); }
 @media (max-width: 40rem) {
     .blog-card { grid-template-columns: minmax(0, 1fr); }
 }
-/* Wide screens: the player stays, as a narrow portrait column; the blogs
-   take the song list's place (and more of the width). */
+/* Wide screens: the player stays and shares the width 50/50 with the
+   blogs, which take the song list's place (Ryan, 2026-12-11; a narrow
+   portrait player column came first). */
 @media (min-width: 56rem) and (min-height: 32.01rem) {
     body.view-blogs .layout,
-    body.view-blogs .layout:has(.cover-wrap.has-lyrics) { grid-template-columns: minmax(0, clamp(18rem, 27vw, 25rem)) minmax(0, 1fr); }
+    body.view-blogs .layout:has(.cover-wrap.has-lyrics) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     body.view-blogs .library { display: none; }
 }
 /* Phones: the blogs take the main area; the music plays on (tap the title

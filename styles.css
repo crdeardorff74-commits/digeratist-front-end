@@ -674,13 +674,6 @@ select option { background: var(--panel-strong); }
 }
 .ly:hover { color: rgba(241, 240, 255, 0.7); }
 .ly.ly-now { color: var(--text); transform: scale(1.06); }
-/* The sung line gets a layer of its own (Ryan, 2026-12-10: the cover video
-   still froze as each new word lit). Without one, every word's colour change
-   and glow re-rasterised the whole masked lyrics box, and the video waited
-   on the GPU each time; now only this one line is redrawn. Set with the
-   1.06 scale in the same rule, so the layer is rasterised at that size and
-   the text stays sharp. */
-.ly.ly-now { will-change: transform; }
 /* Word highlight (2026-12-08): in the line being sung, words still to come
    are a step dimmer, sung ones full white, and the current one glows. */
 /* A word lights up at once and fades back slowly, to white once it's sung

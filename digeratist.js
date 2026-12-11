@@ -261,6 +261,40 @@ const UI = (() => {
             try { vid.currentTime = vid.currentTime; } catch (e) { /* not ready */ }
         });
         reducedMotion.addEventListener && reducedMotion.addEventListener('change', () => renderCoverVideo(Player.current()));
+        initCoverVideoWatchdog(vid);
+    }
+
+    // Even from memory the video could fall into a loop of half-second stalls
+    // ('waiting' at readyState 2, every second or so, for minutes; Ryan's
+    // stall log, 2026-12-11, possibly after rewinding the song). The whole
+    // file is in a blob by then, so nothing is short of data: the browser's
+    // video pipeline is stuck. Two stalls within STALL_WINDOW_MS rebuild it:
+    // reload the same blob and carry on from the same frame. At most one
+    // rebuild per RESET_GAP_MS, so a video that truly can't play never
+    // reloads in a loop.
+    function initCoverVideoWatchdog(vid) {
+        const STALL_WINDOW_MS = 5000, RESET_GAP_MS = 8000;
+        let lastStall = 0, lastReset = 0;
+        vid.addEventListener('waiting', () => {
+            const src = vid.getAttribute('src') || '';
+            if (!src.startsWith('blob:') || document.hidden || vid.paused) return;
+            const now = Date.now();
+            const repeat = now - lastStall < STALL_WINDOW_MS;
+            lastStall = now;
+            if (!repeat || now - lastReset < RESET_GAP_MS) return;
+            lastReset = now;
+            lastStall = 0;
+            const t = vid.currentTime;
+            console.info('cover video: rebuilt after repeated stalls at', t.toFixed(2) + 's');
+            vid.load();                       // a fresh pipeline, same blob
+            const resume = () => {
+                vid.removeEventListener('loadedmetadata', resume);
+                if (vid.getAttribute('src') !== src) return;   // the song changed meanwhile
+                try { vid.currentTime = t; } catch (e) { /* starts from 0 instead */ }
+                syncCoverVideo();
+            };
+            vid.addEventListener('loadedmetadata', resume);
+        });
     }
 
     // ── Now playing ────────────────────────────────────────────────

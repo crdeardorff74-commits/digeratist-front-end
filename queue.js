@@ -157,13 +157,19 @@ const Queue = (() => {
         return null;
     }
 
+    /** Titles in natural order: numbers count as numbers, so "F Word 2"
+     *  comes before "F Word 10" (Ryan, 2026-12-10). */
+    function byTitle(a, b) {
+        return a.label.localeCompare(b.label, undefined, { numeric: true, sensitivity: 'base' });
+    }
+
     /** Library order. sort: 'newest' | 'oldest' | 'title'. Returns a new array. */
     function sortSongs(songs, sort) {
         const by = songs.slice();
         const t = (s) => { const v = Date.parse(s.created); return isNaN(v) ? 0 : v; };
-        if (sort === 'title') by.sort((a, b) => a.label.localeCompare(b.label));
-        else if (sort === 'oldest') by.sort((a, b) => t(a) - t(b) || a.label.localeCompare(b.label));
-        else by.sort((a, b) => t(b) - t(a) || a.label.localeCompare(b.label));
+        if (sort === 'title') by.sort(byTitle);
+        else if (sort === 'oldest') by.sort((a, b) => t(a) - t(b) || byTitle(a, b));
+        else by.sort((a, b) => t(b) - t(a) || byTitle(a, b));
         return originalsFirst(by);
     }
 

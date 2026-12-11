@@ -29,7 +29,12 @@ const UI = (() => {
     function fmtDate(iso) {
         const t = Date.parse(iso);
         if (isNaN(t)) return '';
-        try { return new Date(t).toLocaleDateString(I18n.getLanguage(), { year: 'numeric', month: 'short', day: 'numeric' }); }
+        // A date typed on the admin page is stored as midnight UTC: show that
+        // day, not the evening before in American time zones (F Word 1-20 read
+        // Jan 23 for Jan 24, Ryan 2026-12-10). Real times stay local.
+        const opts = { year: 'numeric', month: 'short', day: 'numeric' };
+        if (t % 86400000 === 0) opts.timeZone = 'UTC';
+        try { return new Date(t).toLocaleDateString(I18n.getLanguage(), opts); }
         catch (e) { return new Date(t).toISOString().slice(0, 10); }
     }
     function hueFor(key) {

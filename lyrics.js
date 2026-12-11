@@ -88,6 +88,16 @@ const Lyrics = (() => {
         return out;
     }
 
+    // A redacted word (Ryan, 2026-12-11): N3UR0LƎSE's text is binary, but
+    // "Kalamazoo" is plainly sung, so the bots' plot shows through only while
+    // they say it. Written in the line as {cover|reveal} inside one word
+    // ("{0011111001011001|Kalamazoo},"; no spaces in either half, so word
+    // times still count one word): the cover shows, and the reveal from the
+    // moment that word is sung until the next line comes. Without word times
+    // it stays covered. The games' lyrics-line.js does the same.
+    const REDACTED = /\{([^{}|]*)\|([^{}]*)\}/g;
+    function face(word, reveal) { return word.replace(REDACTED, reveal ? '$2' : '$1'); }
+
     function get(song) {
         if (!song || !song.lyrics) return Promise.resolve(null);
         if (!cache.has(song.key)) {
@@ -172,5 +182,5 @@ const Lyrics = (() => {
     /** The catalogue changed: a fix made on the admin page shows on the next fetch. */
     function clear() { cache.clear(); }
 
-    return { get, tidy, lineAt, words, wordAt, wordTimes, crammed, timed, clear, LEAD_S, WORD_GAP_MAX_S, CRAM_S };
+    return { get, tidy, face, lineAt, words, wordAt, wordTimes, crammed, timed, clear, LEAD_S, WORD_GAP_MAX_S, CRAM_S };
 })();

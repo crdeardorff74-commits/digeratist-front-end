@@ -747,7 +747,13 @@ const UI = (() => {
                     if (!l.x) return '<p class="ly-gap"></p>';
                     // Lines with word times get a span per word, for the highlight.
                     const ws = Lyrics.words(l);
-                    const body = ws ? ws.map((w) => `<span class="lw">${esc(w)}</span>`).join(' ') : esc(l.x);
+                    // A redacted word keeps its two faces on the span (Lyrics.face).
+                    const span = (w) => {
+                        const c = Lyrics.face(w, false);
+                        const r = c === w ? '' : ` data-c="${esc(c)}" data-r="${esc(Lyrics.face(w, true))}"`;
+                        return `<span class="lw"${r}>${esc(c)}</span>`;
+                    };
+                    const body = ws ? ws.map(span).join(' ') : esc(Lyrics.face(l.x, false));
                     return `<p class="ly" data-i="${i}">${body}</p>`;
                 }).join('')
                 + '<div class="ly-pad"></div>';
@@ -773,6 +779,8 @@ const UI = (() => {
         if (lyricsIdx === wordLine && idx === wordIdx && held === wordHeld) return;
         if (wordLine !== lyricsIdx) {
             box.querySelectorAll('.lw.sung, .lw.lw-now').forEach((s) => s.classList.remove('sung', 'lw-now'));
+            // The next line came: redacted words go back under cover.
+            box.querySelectorAll('.lw[data-r]').forEach((s) => { s.textContent = s.dataset.c; });
         }
         wordLine = lyricsIdx; wordIdx = idx; wordHeld = held;
         const p = lyricsIdx >= 0 ? box.querySelector(`.ly[data-i="${lyricsIdx}"]`) : null;
@@ -780,6 +788,7 @@ const UI = (() => {
         p.querySelectorAll('.lw').forEach((s, i) => {
             s.classList.toggle('sung', i < idx || (i === idx && held));
             s.classList.toggle('lw-now', i === idx && !held);
+            if (s.dataset.r) s.textContent = i <= idx ? s.dataset.r : s.dataset.c;
         });
     }
     // 20 checks a second is plenty for words, and unlike an every-frame

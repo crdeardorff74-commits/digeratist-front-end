@@ -47,14 +47,14 @@ const UI = (() => {
     function gameLink(slug, label) {
         const g = GAMES[slug];
         if (!g) return esc(label || slug);
-        return `<a class="game-link" data-game="${esc(slug)}" href="${esc(g.url)}" target="_blank" rel="noopener">${esc(label || g.name)}</a>`;
+        return `<a class="game-link" data-game="${esc(slug)}" href="${esc(g.url)}" target="_blank" rel="noopener" title="${esc(I18n.t('game.play', { game: g.name }))}">${esc(label || g.name)}</a>`;
     }
     function linkifyGames(escapedText) {
         let out = escapedText;
         for (const slug of Object.keys(GAMES)) {
             const g = GAMES[slug];
             out = out.replace(new RegExp(g.match, 'gi'), (m) =>
-                `<a class="game-link" data-game="${esc(slug)}" href="${esc(g.url)}" target="_blank" rel="noopener">${m}</a>`);
+                `<a class="game-link" data-game="${esc(slug)}" href="${esc(g.url)}" target="_blank" rel="noopener" title="${esc(I18n.t('game.play', { game: g.name }))}">${m}</a>`);
         }
         return out;
     }

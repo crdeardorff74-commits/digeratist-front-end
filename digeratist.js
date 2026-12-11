@@ -600,7 +600,7 @@ const UI = (() => {
         $('closeLibrary').addEventListener('click', closeLibrary);
     }
 
-    function openLibrary() { $('library').classList.add('open'); document.body.classList.add('sheet-open'); revealCurrent(); }
+    function openLibrary() { if (view === 'blogs') setView('music'); $('library').classList.add('open'); document.body.classList.add('sheet-open'); revealCurrent(); }
 
     // Keep the playing song in view (Ryan, 2026-12-07): scroll the list to it
     // when a new song starts and when the phone sheet opens. Only on those
@@ -688,18 +688,66 @@ const UI = (() => {
         requestAnimationFrame(() => { fitQueued = false; fitBrandSub(); });
     }
 
+    // ── The blogs (Ryan, 2026-12-11) ───────────────────────────────
+    // Hovering the title (or tabbing to it) shows the OTHER view's subtitle,
+    // "THE BLOGS" over the music and "THE SOUNDTRACKS" over the blogs; a
+    // click switches to it. Wide screens keep the player, narrowed to a
+    // portrait column, with the blogs where the song list was; on phones the
+    // blogs take the main area and the music plays on. Hover means a mouse:
+    // a tap only switches. Right after a click the subtitle stays on the view
+    // just chosen until the pointer leaves, so it doesn't flip straight back.
+    let view = 'music';
+    let brandHover = false, brandHoverHeld = false;
+    function brandSubText() {
+        const blogs = (view === 'blogs') !== (brandHover && !brandHoverHeld);
+        return blogs ? AppConfig.BLOGS_SUBTITLE : PROJECT_NAME.split(': ').slice(1).join(': ');
+    }
+    function renderBrand() {
+        const sub = $('brandSub'), text = brandSubText();
+        if (sub.textContent !== text) { sub.textContent = text; fitBrandSub(); }
+        const btn = $('brandBtn');
+        btn.setAttribute('aria-pressed', String(view === 'blogs'));
+        btn.title = I18n.t(view === 'blogs' ? 'blog.hide' : 'blog.show');
+        document.title = view === 'blogs' ? PROJECT_NAME.split(': ')[0] + ': ' + AppConfig.BLOGS_SUBTITLE : PROJECT_NAME;
+    }
+    function setView(v) {
+        if (v === view) return;
+        view = v;
+        const blogs = v === 'blogs';
+        document.body.classList.toggle('view-blogs', blogs);
+        $('blogs').hidden = !blogs;
+        renderBrand();
+        if (blogs) { closeLibrary(); Blogs.show(); }
+        else requestAnimationFrame(revealCurrent);
+    }
+    function initBlogs() {
+        Blogs.init();
+        const btn = $('brandBtn');
+        const hover = (on) => { brandHover = on; if (!on) brandHoverHeld = false; renderBrand(); };
+        btn.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hover(true); });
+        btn.addEventListener('pointerleave', () => hover(false));
+        btn.addEventListener('focus', () => { if (btn.matches(':focus-visible')) hover(true); });
+        btn.addEventListener('blur', () => hover(false));
+        btn.addEventListener('click', () => {
+            brandHoverHeld = brandHover;
+            setView(view === 'blogs' ? 'music' : 'blogs');
+        });
+    }
+
     // ── Static text ────────────────────────────────────────────────
     function refreshText() {
         document.title = PROJECT_NAME;
         const parts = PROJECT_NAME.split(': ');
         $('brandMain').textContent = parts[0];
-        $('brandSub').textContent = parts.slice(1).join(': ');
+        $('brandSub').textContent = brandSubText();
         queueFitBrandSub();
         if (typeof renderMuted === 'function') renderMuted();
         // The icon's tooltip: the film's title in the app title's font.
         const [before, after = ''] = I18n.t('brand.iconTip').split('{movie}');
         $('iconTip').innerHTML = `${esc(before)}<span class="tip-movie">Die Hard 2: Die Harder</span>${esc(after)}`;
         I18n.applyTranslations();
+        renderBrand();
+        if (view === 'blogs') Blogs.refresh();
         // "Stats off" shows when this browser has opted out (?track=false, or
         // a dev host), so the installed app can confirm it isn't counting you.
         $('versionLine').textContent = `${PROJECT_NAME} v${PAGE_VERSION}` +
@@ -949,7 +997,8 @@ const UI = (() => {
             mode1: () => setMode(1), mode2: () => setMode(2), mode3: () => setMode(3),
             mode4: () => setMode(ARTIST_MODE),
             search: () => { openLibrary(); $('search').focus(); },
-            escape: () => { if (!closeOverlays()) closeLibrary(); },
+            // In a blog post, Escape goes back to the list of posts.
+            escape: () => { if (!closeOverlays() && !(view === 'blogs' && Blogs.back())) closeLibrary(); },
         });
         TouchControls.bind({
             next: () => Player.next(), prev: () => Player.prev(),
@@ -1071,6 +1120,7 @@ const UI = (() => {
         initArtistSync();
         initLyrics();
         initCoverVideo();
+        initBlogs();
         initInstall();
         initServiceWorker();
 

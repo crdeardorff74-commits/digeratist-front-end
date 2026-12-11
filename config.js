@@ -34,6 +34,11 @@ const AppConfig = {
     SHARE_URL: 'https://digeratist.official-intelligence.art/',
     SUNO_PROFILE_URL: 'https://suno.com/@digeratist',
     SUNO_SONG_URL: 'https://suno.com/song/',
+    // The title's other half in the blog view (a name, like "The
+    // Soundtracks", so not translated), and where a post lives on the
+    // umbrella site (/blog/<slug>).
+    BLOGS_SUBTITLE: 'The Blogs',
+    BLOG_URL: 'https://official-intelligence.art/blog/',
 };
 
 // ── The games ───────────────────────────────────────────────────────

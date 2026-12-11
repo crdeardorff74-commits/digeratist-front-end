@@ -727,3 +727,68 @@ select option { background: var(--panel-strong); }
         .cover-wrap.has-lyrics .ly-msg { place-items: center start; }
     }
 }
+
+/* ── The blogs (Ryan, 2026-12-11) ──────────────────────────────── */
+/* The title is the switch: hovering shows the other view's subtitle. */
+.brand-h { min-width: 0; font-size: inherit; font-weight: inherit; }
+.brand { padding: 0; text-align: start; border-radius: 0.4rem; max-width: 100%; }
+.brand .brand-sub { transition: color 0.2s; }
+.brand:hover .brand-sub, .brand:focus-visible .brand-sub { color: var(--text); }
+.blogs {
+    display: flex; flex-direction: column; gap: 0.6rem;
+    padding: clamp(0.9rem, 2.5vw, 1.25rem);
+    min-height: 0;
+}
+.blog-head { display: flex; align-items: center; gap: 0.4rem; min-height: 2.6rem; }
+.blog-head h2 { font-size: 1.2em; font-weight: 800; }
+.blog-body { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -0.4rem; padding: 0 0.4rem; }
+.blog-msg { display: grid; justify-items: center; gap: 0.8rem; padding: 3rem 1rem; color: var(--muted); text-align: center; }
+.blog-list { list-style: none; display: grid; gap: 0.7rem; padding-bottom: 0.5rem; }
+.blog-card {
+    display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); gap: 1rem; align-items: center;
+    width: 100%; padding: 0.6rem; border-radius: calc(var(--radius) * 0.7);
+    border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04);
+    text-align: start; transition: background 0.2s, border-color 0.2s;
+}
+.blog-card:hover { background: rgba(255, 255, 255, 0.09); border-color: rgba(61, 224, 255, 0.35); }
+.blog-card:not(:has(.blog-card-img)) { grid-template-columns: minmax(0, 1fr); }
+.blog-card-img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: calc(var(--radius) * 0.5); display: block; }
+.blog-card-text { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.blog-card-title { font-weight: 800; font-size: 1.05em; line-height: 1.25; overflow-wrap: anywhere; }
+.blog-card-excerpt { color: var(--muted); font-size: 0.9em; line-height: 1.4; }
+.blog-date { color: var(--accent-2); font-size: 0.8em; letter-spacing: 0.04em; }
+.blog-post { max-width: 46rem; margin: 0 auto; padding-bottom: 1.5rem; }
+.blog-post-img { width: 100%; max-height: 22rem; object-fit: cover; border-radius: calc(var(--radius) * 0.7); display: block; margin-bottom: 1rem; }
+.blog-post-title { font-size: clamp(1.3rem, 1.05rem + 1vw, 1.9rem); font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.blog-post .blog-date { margin: 0.35rem 0 1.1rem; }
+/* The post's own HTML (written on the site's admin Blog page). */
+.blog-content { line-height: 1.65; font-size: 1rem; overflow-wrap: anywhere; }
+.blog-content > * + * { margin-top: 0.9em; }
+.blog-content h1, .blog-content h2, .blog-content h3, .blog-content h4 { line-height: 1.25; margin-top: 1.4em; }
+.blog-content h1 { font-size: 1.5em; } .blog-content h2 { font-size: 1.3em; } .blog-content h3 { font-size: 1.15em; }
+.blog-content ul, .blog-content ol { padding-inline-start: 1.5em; }
+.blog-content li + li { margin-top: 0.3em; }
+.blog-content img, .blog-content video, .blog-content iframe { max-width: 100%; height: auto; border-radius: calc(var(--radius) * 0.5); }
+.blog-content iframe { aspect-ratio: 16 / 9; width: 100%; border: 0; }
+.blog-content blockquote { border-inline-start: 3px solid var(--accent); padding-inline-start: 1em; color: var(--muted); }
+.blog-content pre, .blog-content code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; }
+.blog-content pre { background: rgba(0, 0, 0, 0.35); padding: 0.8em 1em; border-radius: 0.5rem; overflow-x: auto; }
+.blog-content hr { border: 0; border-top: 1px solid var(--line); }
+/* Long reads: the post's text can be selected and copied (rule 10's opt-in). */
+.blog-content { -webkit-user-select: text; -moz-user-select: text; user-select: text; -webkit-touch-callout: default; }
+.blog-site { margin-top: 1.5rem; font-size: 0.88em; }
+@media (max-width: 40rem) {
+    .blog-card { grid-template-columns: minmax(0, 1fr); }
+}
+/* Wide screens: the player stays, as a narrow portrait column; the blogs
+   take the song list's place (and more of the width). */
+@media (min-width: 56rem) and (min-height: 32.01rem) {
+    body.view-blogs .layout,
+    body.view-blogs .layout:has(.cover-wrap.has-lyrics) { grid-template-columns: minmax(0, clamp(18rem, 27vw, 25rem)) minmax(0, 1fr); }
+    body.view-blogs .library { display: none; }
+}
+/* Phones: the blogs take the main area; the music plays on (tap the title
+   to come back to the player). */
+@media (max-width: 55.99rem), (max-height: 32rem) {
+    body.view-blogs .now { display: none; }
+}

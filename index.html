@@ -16,7 +16,7 @@
     <link rel="preload" href="fonts/BebasNeue-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="apple-touch-icon" href="icons/icon-192x192.png">
     <link rel="stylesheet" href="styles.css">
-    <script>var PAGE_VERSION = '0.76';</script>
+    <script>var PAGE_VERSION = '0.77';</script>
 </head>
 <body>
     <div id="backdrop" class="backdrop" aria-hidden="true"></div>
@@ -27,7 +27,7 @@
                 <img class="brand-icon" src="icons/icon-192x192.png" alt="">
                 <span id="iconTip" class="icon-tip" role="tooltip"></span>
             </span>
-            <h1 class="brand"><span id="brandMain" class="brand-main"></span><span id="brandSub" class="brand-sub"></span></h1>
+            <h1 class="brand-h"><button id="brandBtn" class="brand" type="button" aria-pressed="false"><span id="brandMain" class="brand-main"></span><span id="brandSub" class="brand-sub"></span></button></h1>
         </div>
         <div class="top-actions">
             <div class="action-stack">
@@ -168,6 +168,17 @@
             <div id="libCount" class="lib-count"></div>
             <ul id="songList" class="song-list"></ul>
         </section>
+
+        <!-- ── The blogs (shown instead of the library; click the title) ── -->
+        <section id="blogs" class="panel blogs" hidden aria-labelledby="blogsTitle">
+            <div class="blog-head">
+                <button id="blogBack" class="icon-btn" hidden data-i18n-attr="aria-label:blog.back,title:blog.back">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg>
+                </button>
+                <h2 id="blogsTitle"></h2>
+            </div>
+            <div id="blogBody" class="blog-body"></div>
+        </section>
     </main>
 
     <footer class="footer">
@@ -233,6 +244,7 @@
     <script src="share.js"></script>
     <script src="controls-config.js"></script>
     <script src="touch-controls.js"></script>
+    <script src="blogs.js"></script>
     <script src="digeratist.js"></script>
 </body>
 </html>

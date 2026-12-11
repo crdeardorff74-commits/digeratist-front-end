@@ -138,6 +138,7 @@ const UI = (() => {
     }
 
     // ── Full-shape and animated covers (Ryan, 2026-12-08) ──────────
+    function setCoverRatio(r) { $('coverWrap').style.setProperty('--cr', String(r)); }
     // The big cover shows the uncropped image (most are portrait, 9:16) in
     // its own shape; lists, the backdrop and the media controls keep the
     // square crop. Songs whose Suno cover is a video get it as a silent loop
@@ -234,11 +235,12 @@ const UI = (() => {
         syncCoverVideo();
     }
 
+    // The video loops whether or not the song is playing: pausing the music
+    // doesn't freeze the cover (Ryan, 2026-12-11).
     function syncCoverVideo() {
         const vid = $('coverVid');
         if (!vid.dataset.src || !vid.getAttribute('src')) return;   // still fetching
-        if (Player.isPlaying()) vid.play().catch(() => {});
-        else vid.pause();
+        if (vid.paused) vid.play().catch(() => {});
     }
 
     function initCoverVideo() {
@@ -346,11 +348,11 @@ const UI = (() => {
             // The full image in its own shape when there is one, else the square.
             const full = fullCover(song);
             const src = full ? fullUrl(full, '.jpg') : song.cover;
-            $('coverWrap').style.setProperty('--cr', full ? String(full.r) : '1');
+            setCoverRatio(full ? full.r : 1);
             cover.hidden = false;
             cover.onerror = () => {
                 if (cover.getAttribute('src') !== song.cover) {      // full one missing: the square
-                    $('coverWrap').style.setProperty('--cr', '1');
+                    setCoverRatio(1);
                     cover.src = song.cover;
                     return;
                 }
@@ -359,7 +361,7 @@ const UI = (() => {
             if (cover.getAttribute('src') !== src) cover.src = src;
             $('backdrop').style.backgroundImage = `url("${song.cover.replace(/"/g, '%22')}")`;
         } else {
-            $('coverWrap').style.setProperty('--cr', '1');
+            setCoverRatio(1);
             cover.hidden = true;
             cover.removeAttribute('src');
             $('backdrop').style.backgroundImage = '';

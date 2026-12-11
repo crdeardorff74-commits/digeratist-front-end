@@ -185,6 +185,20 @@ const UI = (() => {
             + (full.u ? '?u=' + full.u : '');
     }
 
+    // The cover video plays from memory (Ryan, 2026-12-11). Streamed, the
+    // browser kept only part of it and re-requested chunks: back from the
+    // background it played half a second, then waited for data, over and over
+    // ('waiting' events at readyState 2, a stall logger showed), even on the
+    // way round the loop. The files are ~2 MB, so the whole thing is fetched
+    // once and played from a blob URL. If the fetch fails it streams as before.
+    let coverBlobUrl = null;
+    function setCoverSrc(vid, src) {
+        if (coverBlobUrl && coverBlobUrl !== src) { URL.revokeObjectURL(coverBlobUrl); coverBlobUrl = null; }
+        if (src && src.startsWith('blob:')) coverBlobUrl = src;
+        if (src) vid.src = src;
+        else { vid.removeAttribute('src'); vid.load(); }
+    }
+
     function renderCoverVideo(song) {
         const vid = $('coverVid');
         const full = fullCover(song);
@@ -194,23 +208,35 @@ const UI = (() => {
             if (vid.dataset.src) {
                 vid.hidden = true;
                 vid.pause();
-                vid.removeAttribute('src');
                 delete vid.dataset.src;
-                vid.load();
+                setCoverSrc(vid, null);
             }
             return;
         }
         if (vid.dataset.src !== url) {
             vid.hidden = true;            // the still until this one plays
             vid.dataset.src = url;
-            vid.src = url;
+            vid.pause();
+            setCoverSrc(vid, null);       // never the last song's video meanwhile
+            fetch(url)
+                .then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+                .then((b) => URL.createObjectURL(b), () => url)
+                .then((src) => {
+                    if (vid.dataset.src !== url) {       // the song changed meanwhile
+                        if (src.startsWith('blob:')) URL.revokeObjectURL(src);
+                        return;
+                    }
+                    setCoverSrc(vid, src);
+                    syncCoverVideo();
+                });
+            return;
         }
         syncCoverVideo();
     }
 
     function syncCoverVideo() {
         const vid = $('coverVid');
-        if (!vid.dataset.src) return;
+        if (!vid.dataset.src || !vid.getAttribute('src')) return;   // still fetching
         if (Player.isPlaying()) vid.play().catch(() => {});
         else vid.pause();
     }

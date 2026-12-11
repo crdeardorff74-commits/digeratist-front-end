@@ -22,6 +22,7 @@ const Settings = (() => {
         karaoke: false,                // play a song's instrumental version under its lyrics, where it has one
         showLyrics: true,              // lyrics over the cover, for songs that have them (on by default: Ryan, 2026-12-07)
         sort: 'newest',                // 'newest' | 'oldest' | 'title'
+        view: 'music',                 // 'music' | 'blogs': the title's toggle, kept between visits (Ryan, 2026-12-11)
         excludedPlaylists: '[]',       // JSON array of UNticked playlist ids
         lastSong: '',
         lastPosition: 0,

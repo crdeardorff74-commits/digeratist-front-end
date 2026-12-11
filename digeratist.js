@@ -747,6 +747,7 @@ const UI = (() => {
     function setView(v) {
         if (v === view) return;
         view = v;
+        Settings.write('view', v);
         const blogs = v === 'blogs';
         document.body.classList.toggle('view-blogs', blogs);
         $('blogs').hidden = !blogs;
@@ -766,6 +767,10 @@ const UI = (() => {
             brandHoverHeld = brandHover;
             setView(view === 'blogs' ? 'music' : 'blogs');
         });
+        // Opens in whichever view was left last time, except that a shared
+        // song's link always opens on the player (on phones the blogs would
+        // hide it).
+        if (Settings.read('view') === 'blogs' && !Tracking.sharedSong()) setView('blogs');
     }
 
     // ── Static text ────────────────────────────────────────────────

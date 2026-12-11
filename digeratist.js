@@ -440,8 +440,11 @@ const UI = (() => {
                 <input type="checkbox" data-cat="${esc(c.id)}" ${excluded.has(c.id) ? '' : 'checked'}>
                 <span class="cat-name"><span class="cat-label">${esc(c.name)}</span><span class="cat-count">(${c.count})</span></span>
             </label>`).join('');
-        const ticked = cats.filter((c) => !excluded.has(c.id)).length;
-        $('catSummary').textContent = `(${ticked}/${cats.length})`;
+        const tickedCats = cats.filter((c) => !excluded.has(c.id));
+        // One playlist alone names it: "(1/13 - Easter Egg)" (Ryan, 2026-12-11).
+        $('catSummary').textContent = tickedCats.length === 1
+            ? `(1/${cats.length} - ${tickedCats[0].name})`
+            : `(${tickedCats.length}/${cats.length})`;
     }
 
     function catIdFromAttr(v) { return v === Queue.UNCATEGORIZED ? v : Number(v); }

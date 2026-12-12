@@ -66,13 +66,14 @@ const AUDIENCE_PLAYLISTS = { family: ['fam'] };
 // Every song starts at DEFAULT_RATING. A listening mode of N plays songs
 // rated N or more. 0 stars = never plays in any mode.
 const DEFAULT_RATING = 2;
-const DEFAULT_MODE = 2;
 // Listening mode 4, "Digeratist's Favorites" (2026-12-08): plays the songs
 // Digeratist himself rated 3 stars (the catalogue's `artistFav` flag),
 // whatever the listener's own stars say — except their 0 stars, which still
 // never play. He publishes his set with Ctrl+Shift+F from a ?track=false
 // browser (digeratist.js syncArtistFavorites).
 const ARTIST_MODE = 4;
+// Until a listener picks a mode themselves (Ryan, 2026-12-12; was 2, Most).
+const DEFAULT_MODE = ARTIST_MODE;
 
 // ── Listen counting ─────────────────────────────────────────────────
 // A play counts as a "listen" for the stats once this many seconds have

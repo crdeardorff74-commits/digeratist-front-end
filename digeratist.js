@@ -730,8 +730,8 @@ const UI = (() => {
     // "THE BLOGS" over the music and "THE SOUNDTRACKS" over the blogs; a
     // click switches to it. Wide screens keep the player, narrowed to a
     // portrait column, with the blogs where the song list was; on phones the
-    // blogs take the main area and the music plays on. Hover means a mouse:
-    // a tap only switches. Right after a click the subtitle stays on the view
+    // blogs take the main area and the music plays on. Hover means a mouse: a
+    // tap opens a button naming the other view instead (2026-12-12). Right after a click the subtitle stays on the view
     // just chosen until the pointer leaves, so it doesn't flip straight back.
     let view = 'music';
     let brandHover = false, brandHoverHeld = false;
@@ -745,6 +745,7 @@ const UI = (() => {
         const btn = $('brandBtn');
         btn.setAttribute('aria-pressed', String(view === 'blogs'));
         btn.title = I18n.t(view === 'blogs' ? 'blog.hide' : 'blog.show');
+        $('brandSwitch').textContent = btn.title;
         document.title = view === 'blogs' ? PROJECT_NAME.split(': ')[0] + ': ' + AppConfig.BLOGS_SUBTITLE : PROJECT_NAME;
     }
     function setView(v) {
@@ -758,8 +759,36 @@ const UI = (() => {
         if (blogs) { closeLibrary(); Blogs.show(); }
         else requestAnimationFrame(revealCurrent);
     }
+    /**
+     * The icon's tooltip and the title's switch button. A finger can't hover,
+     * so a tap toggles them, and a tap anywhere else closes them (Ryan,
+     * 2026-12-12). wasTap() in a click handler: was this click a tap? The
+     * pointerdown says so: older Safaris' click events don't, and a click
+     * from the keyboard has none.
+     */
+    let pointer = '';
+    function wasTap() { const p = pointer; pointer = ''; return !!p && p !== 'mouse'; }
+    function initBrandTips() {
+        const icon = $('brandIcon'), pop = $('brandPop');
+        const tip = (on) => icon.classList.toggle('open', on);
+        document.addEventListener('pointerdown', (e) => {
+            pointer = e.pointerType;
+            if (!icon.contains(e.target)) tip(false);
+            if (!pop.parentNode.contains(e.target)) pop.hidden = true;
+        }, true);
+        icon.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') tip(true); });
+        icon.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') tip(false); });
+        icon.addEventListener('focus', () => { if (icon.matches(':focus-visible')) tip(true); });
+        icon.addEventListener('blur', () => tip(false));
+        icon.addEventListener('click', () => { if (wasTap()) tip(!icon.classList.contains('open')); });
+        $('brandSwitch').addEventListener('click', () => {
+            pop.hidden = true;
+            setView(view === 'blogs' ? 'music' : 'blogs');
+        });
+    }
     function initBlogs() {
         Blogs.init();
+        initBrandTips();
         const btn = $('brandBtn');
         const hover = (on) => { brandHover = on; if (!on) brandHoverHeld = false; renderBrand(); };
         btn.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hover(true); });
@@ -767,6 +796,7 @@ const UI = (() => {
         btn.addEventListener('focus', () => { if (btn.matches(':focus-visible')) hover(true); });
         btn.addEventListener('blur', () => hover(false));
         btn.addEventListener('click', () => {
+            if (wasTap()) { $('brandPop').hidden = !$('brandPop').hidden; return; }
             brandHoverHeld = brandHover;
             setView(view === 'blogs' ? 'music' : 'blogs');
         });

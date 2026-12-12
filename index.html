@@ -16,18 +16,20 @@
     <link rel="preload" href="fonts/BebasNeue-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="apple-touch-icon" href="icons/icon-192x192.png">
     <link rel="stylesheet" href="styles.css">
-    <script>var PAGE_VERSION = '0.84';</script>
+    <script>var PAGE_VERSION = '0.85';</script>
 </head>
 <body>
     <div id="backdrop" class="backdrop" aria-hidden="true"></div>
 
     <header class="topbar">
         <div class="brand-wrap">
-            <span class="brand-icon-wrap" tabindex="0" aria-describedby="iconTip">
+            <span id="brandIcon" class="brand-icon-wrap" tabindex="0" aria-describedby="iconTip">
                 <img class="brand-icon" src="icons/icon-192x192.png" alt="">
                 <span id="iconTip" class="icon-tip" role="tooltip"></span>
             </span>
-            <h1 class="brand-h"><button id="brandBtn" class="brand" type="button" aria-pressed="false"><span id="brandMain" class="brand-main"></span><span id="brandSub" class="brand-sub"></span></button></h1>
+            <h1 class="brand-h"><button id="brandBtn" class="brand" type="button" aria-pressed="false"><span id="brandMain" class="brand-main"></span><span id="brandSub" class="brand-sub"></span></button>
+                <span id="brandPop" class="icon-tip brand-pop" hidden><button id="brandSwitch" class="pill" type="button"></button></span>
+            </h1>
         </div>
         <div class="top-actions">
             <div class="action-stack">

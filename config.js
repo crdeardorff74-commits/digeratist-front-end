@@ -53,6 +53,15 @@ const GAMES = {
     circuitousness: { name: 'Circuitousness', url: 'https://circuitousness.official-intelligence.art/', match: 'CIRCUITOUSNESS' },
 };
 
+// ── Playlists for invited listeners only ────────────────────────────
+// Playlist name (lowercase) → the audience tags (?aud=, audience.js) that see
+// it. For everyone else the playlist isn't there, nor are the songs that are
+// in no other playlist (Ryan, 2026-12-12). A ?track=false browser, Digeratist's
+// own, sees them all. Hidden, not secret: the API still
+// lists them. Matched by name, so renaming it on the admin page shows it
+// again until this is changed too.
+const AUDIENCE_PLAYLISTS = { family: ['fam'] };
+
 // ── Ratings & listening modes ───────────────────────────────────────
 // Every song starts at DEFAULT_RATING. A listening mode of N plays songs
 // rated N or more. 0 stars = never plays in any mode.

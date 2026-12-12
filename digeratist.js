@@ -669,7 +669,8 @@ const UI = (() => {
     // Unauthenticated on purpose for now (Ryan, 2026-12-08); see the API's
     // artist_favorites().
     async function syncArtistFavorites() {
-        const keys = Catalog.all().filter((s) => Ratings.get(s.key) === 3).map((s) => s.key);
+        // Hidden playlists' songs too, so publishing never drops them.
+        const keys = Catalog.everything().filter((s) => Ratings.get(s.key) === 3).map((s) => s.key);
         if (!keys.length) { toast(I18n.t('artistFav.none')); return; }
         if (!confirm(I18n.t('artistFav.confirm', { n: keys.length }))) return;
         try {

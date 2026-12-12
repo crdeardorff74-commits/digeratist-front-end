@@ -15,6 +15,7 @@ const Tracking = (() => {
     const OPT_OUT_KEY = PROJECT_SLUG + '_trackOptOut_v1';
 
     let on = false;
+    let optedOut = false;    // ?track=false, now or on an earlier visit
     let listenerId = null;
     let sharedSong = null;   // ?song=<key>: arrived on a shared song link
 
@@ -24,6 +25,17 @@ const Tracking = (() => {
             const r = Math.random() * 16 | 0;
             return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
         });
+    }
+
+    function readOptOut() {
+        const flag = new URLSearchParams(location.search).get('track');
+        try {
+            if (flag === 'false') localStorage.setItem(OPT_OUT_KEY, '1');
+            if (flag === 'true') localStorage.removeItem(OPT_OUT_KEY);
+            return localStorage.getItem(OPT_OUT_KEY) === '1';
+        } catch (e) {
+            return flag === 'false';
+        }
     }
 
     function decideEnabled() {
@@ -37,15 +49,7 @@ const Tracking = (() => {
         // Netlify's per-deploy addresses (<id>--digeratist.netlify.app) are
         // each a separate origin with separate storage: a fresh id per deploy.
         if (host.includes('--')) return false;
-        const params = new URLSearchParams(location.search);
-        const flag = params.get('track');
-        try {
-            if (flag === 'false') localStorage.setItem(OPT_OUT_KEY, '1');
-            if (flag === 'true') localStorage.removeItem(OPT_OUT_KEY);
-            return localStorage.getItem(OPT_OUT_KEY) !== '1';
-        } catch (e) {
-            return flag !== 'false';
-        }
+        return !optedOut;
     }
 
     function getListenerId() {
@@ -86,6 +90,7 @@ const Tracking = (() => {
     }
 
     function init() {
+        optedOut = readOptOut();
         on = decideEnabled();
         listenerId = getListenerId();
 
@@ -113,6 +118,7 @@ const Tracking = (() => {
     return {
         init, post,
         enabled: () => on,
+        optedOut: () => optedOut,   // also shows every playlist (catalog.js)
         listen: (songKey) => post('/api/digeratist/listen', { song: songKey }),
         share: (platform, songKey) => post('/api/digeratist/event', { kind: 'share', detail: platform, song: songKey || null }),
         sharedSong: () => sharedSong,

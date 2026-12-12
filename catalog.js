@@ -4,6 +4,10 @@
  * The API runs on Render and can take 30–60 s to wake from cold, so the
  * last good catalogue is cached in localStorage: a returning listener gets
  * music instantly, and the fresh copy replaces it in the background.
+ *
+ * Playlists meant for invited listeners (AUDIENCE_PLAYLISTS) are taken out
+ * here, for everyone without the tag or ?track=false, so nothing else in the app has to know.
+ * The cache keeps the full catalogue: the tag can change between visits.
  */
 const Catalog = (() => {
     const CACHE_KEY = PROJECT_SLUG + '_catalog_v1';
@@ -11,13 +15,31 @@ const Catalog = (() => {
     let songs = [];
     let playlists = [];
     let byKey = new Map();
+    let everything = [];   // every song, hidden ones too
     let stamp = null;   // the API's catalogue fingerprint for what's applied
 
     function apply(data) {
         stamp = data.stamp || null;
-        songs = (data.songs || []).filter((s) => s && s.key && s.filename);
-        playlists = data.playlists || [];
+        everything = (data.songs || []).filter((s) => s && s.key && s.filename);
+        ({ songs, playlists } = forAudience(everything, data.playlists || [], Audience.get(), Tracking.optedOut()));
         byKey = new Map(songs.map((s) => [s.key, s]));
+    }
+
+    /** What a listener with this audience tag (or null) gets; own: Digeratist's own browser. */
+    function forAudience(allSongs, allPlaylists, tag, own) {
+        const hidden = new Set(allPlaylists.filter((p) => {
+            const tags = AUDIENCE_PLAYLISTS[String(p.name || '').trim().toLowerCase()];
+            return tags && !own && !tags.includes(tag);
+        }).map((p) => p.id));
+        if (!hidden.size) return { songs: allSongs, playlists: allPlaylists };
+        const out = [];
+        for (const s of allSongs) {
+            const ids = s.playlists || [];
+            if (!ids.some((id) => hidden.has(id))) { out.push(s); continue; }
+            const left = ids.filter((id) => !hidden.has(id));
+            if (left.length) out.push(Object.assign({}, s, { playlists: left }));
+        }
+        return { songs: out, playlists: allPlaylists.filter((p) => !hidden.has(p.id)) };
     }
 
     function readCache() {
@@ -58,6 +80,7 @@ const Catalog = (() => {
     return {
         readCache, refresh, changed, audioUrl,
         all: () => songs,
+        everything: () => everything,   // for publishing favourites only
         playlists: () => playlists,
         get: (key) => byKey.get(key) || null,
         playlistName: (id) => { const p = playlists.find((x) => x.id === id); return p ? p.name : ''; },

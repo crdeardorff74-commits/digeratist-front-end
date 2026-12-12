@@ -837,6 +837,9 @@ const UI = (() => {
     // hand pauses the following for a few seconds; tapping a line jumps the
     // song there. Words-only songs (no timings yet) just scroll.
     const LYRICS_HOLD_MS = 4000;
+    // Over the cover, they go this long after the last line is over, so the
+    // art is back for the outro (Ryan, 2026-12-12; .done in styles.css).
+    const LYRICS_OUTRO_S = 1.5;
     let lyricsFor = null, lyricsLines = null, lyricsIdx = -1, lyricsHold = 0;
 
     // Karaoke (Ryan, 2026-12-08): shown for songs that have an instrumental
@@ -873,7 +876,7 @@ const UI = (() => {
         if (!refetch && lyricsFor === song.key) return;
         lyricsFor = song.key; lyricsLines = null; lyricsIdx = -1; wordLine = -1; wordIdx = -1;
         box.innerHTML = '';
-        box.classList.remove('untimed');
+        box.classList.remove('untimed', 'done');
         box.classList.add('waiting');   // until the first line is sung
         lyricsRoom();
         box.scrollTop = 0;
@@ -912,16 +915,15 @@ const UI = (() => {
     // about four times a second, too coarse for words, so while lyrics show
     // and the song plays, a 50 ms timer reads the time itself. Words
     // already sung in the line stay lit; the one being sung is highlighted,
-    // and starts fading WORD_HOLD_S after it began even if the next word
+    // and starts fading Lyrics.WORD_HOLD_S after it began even if the next word
     // hasn't come yet (Ryan, 2026-12-08: a long-held word stayed lit).
-    const WORD_HOLD_S = 1;
     let wordFrame = 0, wordLine = -1, wordIdx = -1, wordHeld = false;
     function markWords() {
         const box = $('lyrics');
         const line = lyricsLines && lyricsLines[lyricsIdx];
         const t = Player.time().t;
         const idx = lyricsIdx >= 0 && Lyrics.words(line) ? Lyrics.wordAt(line, t) : -1;
-        const held = idx >= 0 && t - Lyrics.wordTimes(line)[idx] > WORD_HOLD_S;
+        const held = idx >= 0 && t - Lyrics.wordTimes(line)[idx] > Lyrics.WORD_HOLD_S;
         if (lyricsIdx === wordLine && idx === wordIdx && held === wordHeld) return;
         if (wordLine !== lyricsIdx) {
             box.querySelectorAll('.lw.sung, .lw.lw-now').forEach((s) => s.classList.remove('sung', 'lw-now'));
@@ -965,6 +967,8 @@ const UI = (() => {
     function followLyrics(t, jump) {
         const box = $('lyrics');
         if (!lyricsLines || box.hidden || !Lyrics.timed(lyricsLines)) return;
+        // Not while the listener is scrolling them; a seek back shows them again.
+        box.classList.toggle('done', t > Lyrics.endAt(lyricsLines) + LYRICS_OUTRO_S && Date.now() >= lyricsHold);
         const idx = Lyrics.lineAt(lyricsLines, t);
         if (idx === lyricsIdx && !jump) return;
         // The art stays until the first line is sung (Ryan, 2026-12-07), and

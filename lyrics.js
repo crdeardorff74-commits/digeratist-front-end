@@ -26,6 +26,9 @@ const Lyrics = (() => {
     const WORD_STEP_S = 0.4;   // that spacing when the line has none to go by
     // Words starting closer together than this are spread out (see wordTimes).
     const MIN_WORD_S = 0.1;
+    // How long a word is taken to last when no later one says: only starts are
+    // stored. The highlight on a word fades after this, too.
+    const WORD_HOLD_S = 1;
     // Lines the song doesn't sing as written (a repeat Suno skipped) are still
     // placed by the aligner, crammed against their neighbours: 59 songs have
     // runs of lines a fraction of a second apart, which flashed past (Ryan,
@@ -205,8 +208,24 @@ const Lyrics = (() => {
 
     function timed(lines) { return !!lines && lines.some((l) => l.x && l.t != null); }
 
+    /**
+     * When the last timed line is over, in seconds, or null with no timed
+     * line. An estimate, as no end times are stored: WORD_HOLD_S after its
+     * last word starts, or after the words' usual spacing without word times.
+     */
+    function endAt(lines) {
+        for (let i = lines ? lines.length - 1 : -1; i >= 0; i--) {
+            const l = lines[i];
+            if (!l.x || l.t == null) continue;
+            const w = words(l) && wordTimes(l);
+            const last = w ? w[w.length - 1] : l.t + (l.x.split(/\s+/).filter(Boolean).length - 1) * WORD_STEP_S;
+            return last + WORD_HOLD_S;
+        }
+        return null;
+    }
+
     /** The catalogue changed: a fix made on the admin page shows on the next fetch. */
     function clear() { cache.clear(); }
 
-    return { get, tidy, face, lineAt, words, wordAt, wordTimes, crammed, timed, clear, LEAD_S, WORD_GAP_MAX_S, CRAM_S };
+    return { get, tidy, face, lineAt, words, wordAt, wordTimes, crammed, timed, endAt, clear, LEAD_S, WORD_GAP_MAX_S, CRAM_S, WORD_HOLD_S };
 })();

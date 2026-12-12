@@ -666,7 +666,7 @@ select option { background: var(--panel-strong); }
 .lyrics { transition: opacity 0.5s; }
 /* Own compositing layers, so repainting lyrics never repaints the video. */
 .lyrics, .cover-vid { will-change: transform; }
-.lyrics.waiting { opacity: 0; pointer-events: none; }
+.lyrics.waiting, .lyrics.done { opacity: 0; pointer-events: none; }
 .lyrics::-webkit-scrollbar { display: none; }
 .ly-pad { height: 40%; }
 .ly {
@@ -732,6 +732,8 @@ select option { background: var(--panel-strong); }
             -webkit-backdrop-filter: none; backdrop-filter: none;
             text-align: left;
         }
+        /* Beside the cover they hide nothing, so they stay through the outro. */
+        .cover-wrap.has-lyrics .lyrics.done { opacity: 1; pointer-events: auto; }
         .cover-wrap.has-lyrics .ly { transform-origin: left center; }
         .cover-wrap.has-lyrics .ly-msg { place-items: center start; }
     }

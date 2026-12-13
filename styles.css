@@ -833,3 +833,42 @@ select option { background: var(--panel-strong); }
 @media (max-width: 55.99rem), (max-height: 32rem) {
     body.view-blogs .now { display: none; }
 }
+
+/* ── Word-timing editor (Ryan, 2026-12-13; lyric-editor.js) ────── */
+/* Digeratist's own browser only. It takes the cover's place. */
+.edit-btn { right: auto; left: 0.6rem; }
+body.ly-editing .cover-wrap { display: none; }
+.le[hidden] { display: none; }
+.le {
+    display: flex; flex-direction: column; gap: 0.6rem;
+    width: 100%; flex: 1 1 0; min-height: 14rem; text-align: start;
+}
+.le-head, .le-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.le-title { font-weight: 700; }
+.le-title span { color: var(--muted); font-weight: 600; }
+.le-acts { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.le .pill { font-size: 0.85rem; cursor: pointer; }
+.le .pill:disabled { opacity: 0.45; cursor: default; }
+.le-list {
+    position: relative;   /* the lines' offsetTop, for following the song, count from here */
+    flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    padding: 0.3rem; border-radius: 0.8rem; background: rgba(0, 0, 0, 0.25);
+}
+.le-line { display: flex; flex-wrap: wrap; gap: 0.3rem; padding: 0.3rem; border-radius: 0.6rem; }
+.le-line.le-now { background: rgba(61, 224, 255, 0.07); }
+.le-gap { height: 0.6rem; }
+.le-w {
+    display: inline-flex; flex-direction: column; align-items: flex-start;
+    padding: 0.25rem 0.45rem; border-radius: 0.5rem;
+    border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04);
+    color: var(--text); line-height: 1.2; cursor: pointer;
+}
+.le-x { font-weight: 700; }
+.le-w .le-t, .le-cur .le-t { font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.le-w.le-untimed { opacity: 0.6; border-style: dashed; }
+.le-w.le-now { border-color: var(--accent-2); color: var(--accent-2); }
+.le-w.le-sel { background: var(--accent-2); border-color: var(--accent-2); color: var(--bg); }
+.le-w.le-sel .le-t { color: var(--bg); }
+@media (hover: hover) { .le-w:not(.le-sel):hover { background: rgba(255, 255, 255, 0.1); } }
+.le-bar { min-height: 2.6rem; }
+.le-hint { margin: 0; color: var(--muted); font-size: 0.85rem; }

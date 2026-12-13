@@ -3,7 +3,7 @@
 // refresh loop). /release and /rel bump both together.
 importScripts('/config.js');
 
-const APP_VERSION = '0.86';
+const APP_VERSION = '0.87';
 const CACHE_NAME = `${PROJECT_SLUG}-v${APP_VERSION}`;
 
 const CORE_ASSETS = [
@@ -20,6 +20,7 @@ const CORE_ASSETS = [
     '/queue.js',
     '/player.js',
     '/lyrics.js',
+    '/lyric-editor.js',
     '/share.js',
     '/controls-config.js',
     '/touch-controls.js',

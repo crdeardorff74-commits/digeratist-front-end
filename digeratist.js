@@ -864,6 +864,7 @@ const UI = (() => {
         btn.hidden = !has;
         btn.classList.toggle('on', on);
         btn.setAttribute('aria-pressed', String(on));
+        $('editBtn').hidden = !LyricEditor.allowed(song);
         // Wide screens set the lyrics beside the cover (styles.css).
         $('coverWrap').classList.toggle('has-lyrics', on);
         if (!on) { box.hidden = true; lyricsFor = null; lyricsLines = null; lyricsRoom(); return; }
@@ -989,6 +990,12 @@ const UI = (() => {
     function initLyrics() {
         const box = $('lyrics');
         $('lyricsBtn').addEventListener('click', () => Settings.write('showLyrics', !Settings.read('showLyrics')));
+        // The word-timing editor (Digeratist's own browser only): its edits show
+        // over the cover at once.
+        LyricEditor.init();
+        LyricEditor.onChange(() => renderLyrics(true));
+        Player.onSong(() => LyricEditor.songChanged());
+        $('editBtn').addEventListener('click', () => LyricEditor.start());
         $('karaokeBtn').addEventListener('click', () => {
             const on = !Settings.read('karaoke');
             Settings.write('karaoke', on);

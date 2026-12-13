@@ -51,7 +51,8 @@ const Lyrics = (() => {
     function tidy(lines) {
         const out = [];
         let inBracket = false;
-        for (const l of lines) {
+        for (let li = 0; li < lines.length; li++) {
+            const l = lines[li];
             if (!l || !l.x) {
                 inBracket = false;
                 if (out.length && out[out.length - 1].x) out.push({ x: '' });
@@ -59,7 +60,8 @@ const Lyrics = (() => {
             }
             const ws = l.x.split(/\s+/).filter(Boolean);
             const hasW = l.t != null && Array.isArray(l.w) && l.w.length === ws.length;
-            const xs = [], w = [];
+            // src: each kept word's [stored line, word] (for the timing editor).
+            const xs = [], w = [], src = [];
             ws.forEach((word, i) => {
                 let kept = '';
                 for (const ch of word) {
@@ -67,7 +69,7 @@ const Lyrics = (() => {
                     else if (ch === ']') inBracket = false;
                     else if (!inBracket) kept += ch;
                 }
-                if (kept) { xs.push(kept); if (hasW) w.push(l.w[i]); }
+                if (kept) { xs.push(kept); src.push([li, i]); if (hasW) w.push(l.w[i]); }
             });
             if (!xs.length) continue;
             // A first word the aligner heard far too early: the line lit
@@ -79,6 +81,9 @@ const Lyrics = (() => {
                 w[0] = w[1] - Math.min(Math.max(w[2] - w[1], MIN_WORD_S), WORD_STEP_S);
             }
             const n = { x: xs.join(' ') };
+            // Hidden from JSON and comparisons: only lyric-editor.js reads them.
+            Object.defineProperty(n, 'src', { value: src, writable: true });
+            Object.defineProperty(n, 'srcLine', { value: li });
             if (l.t != null) {
                 n.t = hasW ? w[0] : l.t;
                 if (hasW) n.w = w;
@@ -89,6 +94,7 @@ const Lyrics = (() => {
                 const rest = n.x.slice(q[0].length).trim();
                 prev.x += q[0] + (rest ? ' ' + rest : '');
                 if (rest) {
+                    prev.src = prev.src.concat(n.src.slice(1));
                     if (prev.w && n.w) prev.w = prev.w.concat(n.w.slice(1));
                     else delete prev.w;
                 }
@@ -224,8 +230,11 @@ const Lyrics = (() => {
         return null;
     }
 
+    /** The timing editor's lines for a song: shown at once, before (or without) a save. */
+    function put(key, lines) { cache.set(key, Promise.resolve(lines)); }
+
     /** The catalogue changed: a fix made on the admin page shows on the next fetch. */
     function clear() { cache.clear(); }
 
-    return { get, tidy, face, lineAt, words, wordAt, wordTimes, crammed, timed, endAt, clear, LEAD_S, WORD_GAP_MAX_S, CRAM_S, WORD_HOLD_S };
+    return { get, tidy, face, lineAt, words, wordAt, wordTimes, crammed, timed, endAt, put, clear, LEAD_S, WORD_GAP_MAX_S, CRAM_S, WORD_HOLD_S };
 })();

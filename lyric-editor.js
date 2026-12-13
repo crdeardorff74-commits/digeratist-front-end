@@ -10,6 +10,8 @@
  * The editor takes the cover's place: every lyric line with a chip per word
  * showing when it starts. Tap a word, then nudge it (buttons, or the arrow
  * keys), or set it to the playing time (Now), and Replay from just before it.
+ * Playing again after a pause starts at the selected word (Ryan, 2026-12-13:
+ * fix one, pick one a few back, press play to watch them go by).
  * The playing word lights up here, live, and the edits reach the lyrics over
  * the cover at once; Save stores them (as hand-saved, so an import never
  * overwrites them). Lines with no word times (or not timed at all) get one
@@ -24,6 +26,9 @@ const LyricEditor = (() => {
     const SITE = 'https://official-intelligence.art';
     const STEP_S = 0.05, BIG_STEP_S = 0.25;
     const REPLAY_LEAD_S = 2, BACK_S = 3;
+    // Play after a pause starts this long before the selected word, so it's
+    // seen lighting up.
+    const RESUME_LEAD_S = 0.5;
     const TICK_MS = 50;
     // A word kept at least this far from its neighbours: closer, the app
     // spreads tied words out (Lyrics.wordTimes), which would move the next one.
@@ -37,6 +42,7 @@ const LyricEditor = (() => {
     let sel = null;                // { l: shown line index, k: word index, or -1 for the whole line }
     let token = null;
     let nowL = -1, nowK = -1, hold = 0, tick = 0;
+    let wasPlaying = false, endedPause = false, ownSeek = false;
     const changeListeners = [];
 
     const $ = (id) => document.getElementById(id);
@@ -325,7 +331,7 @@ const LyricEditor = (() => {
     function replay() {
         const v = selTime();
         Player.seek(Math.max(0, (v == null ? Player.time().t : v) - REPLAY_LEAD_S));
-        if (!Player.isPlaying()) Player.play();
+        if (!Player.isPlaying()) { ownSeek = true; Player.play(); }
     }
     function select(s) { sel = s; renderSel(); const c = chipOf(sel); if (c) c.focus({ preventScroll: false }); }
     function step(dir) {
@@ -376,7 +382,21 @@ const LyricEditor = (() => {
             e.stopImmediatePropagation();
             fn();
         }, true);
-        Player.onState(() => { if (open) { mark(Player.time().t); loop(); } });
+        Player.onState(() => {
+            const playing = Player.isPlaying();
+            if (open && !playing && wasPlaying) {
+                // The song ending pauses it too: that restart isn't a resume.
+                const { t: at, d } = Player.time();
+                endedPause = isFinite(d) && at >= d - 0.5;
+            }
+            if (open && playing && !wasPlaying && !ownSeek && !endedPause && sel) {
+                const v = selTime();
+                if (v != null) Player.seek(Math.max(0, v - RESUME_LEAD_S));
+            }
+            if (playing) { ownSeek = false; endedPause = false; }
+            wasPlaying = playing;
+            if (open) { mark(Player.time().t); loop(); }
+        });
         Player.onTime((time) => mark(time));
         window.addEventListener('beforeunload', (e) => { if (open && dirty) { e.preventDefault(); e.returnValue = ''; } });
     }

@@ -21,8 +21,10 @@
  * overwrites them). Lines with no word times (or not timed at all) get a
  * chip per word too (Ryan, 2026-12-14: Dead Weight opens with untimed lines):
  * timing one word gives the rest of its line estimated times (dashed chips,
- * a short step apart) that follow it until each is timed itself, so tapping
- * along with N and the down arrow works through a line from scratch.
+ * a short step apart) that follow it until each is timed itself.
+ * The N key sets the selected word to now AND moves on to the next word
+ * (Ryan, 2026-12-14), so pressing it in time with the song times a run of
+ * words; the Now button stays put, for fixing one word.
  *
  * Edits go into the STORED lines (raw), not the tidied ones the app shows
  * (Lyrics.tidy drops [directions] and joins split quotes): each shown word
@@ -439,7 +441,7 @@ const LyricEditor = (() => {
             else if (sel && e.key === 'ArrowRight') fn = () => nudge(e.shiftKey ? BIG_STEP_S : STEP_S);
             else if (sel && e.key === 'ArrowUp') fn = () => step(-1);
             else if (sel && e.key === 'ArrowDown') fn = () => step(1);
-            else if (sel && (e.key === 'n' || e.key === 'N')) fn = () => setTime(Player.time().t);
+            else if (sel && (e.key === 'n' || e.key === 'N')) fn = () => { setTime(Player.time().t); step(1); };
             else if (sel && e.key === 'Enter' && !(tg && tg.closest && tg.closest('.le-bar, .le-head'))) fn = replay;
             else if (sel && e.key === 'Escape') fn = () => select(null);
             if (!fn) return;

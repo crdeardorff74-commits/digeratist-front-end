@@ -11,7 +11,9 @@
  * showing when it starts. Tap a word, then nudge it (buttons, or the arrow
  * keys), or set it to the playing time (Now), and Replay from just before it.
  * Playing again after a pause starts at the selected word (Ryan, 2026-12-13:
- * fix one, pick one a few back, press play to watch them go by).
+ * fix one, pick one a few back, press play to watch them go by). Clicking a
+ * word selects it and pauses or plays (2026-12-14): so a click while playing
+ * stops on that word, and one while paused plays from it.
  * The playing word lights up here, live, and the edits reach the lyrics over
  * the cover at once; Save stores them (as hand-saved, so an import never
  * overwrites them). Lines with no word times (or not timed at all) get one
@@ -345,7 +347,7 @@ const LyricEditor = (() => {
         const panel = $('lyEdit');
         panel.addEventListener('click', (e) => {
             const c = e.target.closest('.le-w');
-            if (c) { select({ l: Number(c.dataset.l), k: Number(c.dataset.k) }); return; }
+            if (c) { select({ l: Number(c.dataset.l), k: Number(c.dataset.k) }); Player.toggle(); return; }
             const b = e.target.closest('button[data-act]');
             if (!b) return;
             const act = b.dataset.act;

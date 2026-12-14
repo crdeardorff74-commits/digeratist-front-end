@@ -125,6 +125,7 @@ const LyricEditor = (() => {
         render();
         follow(true);
         loop();
+        changed();   // the app pauses the hidden cover video
         return true;
     }
 

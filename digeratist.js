@@ -240,7 +240,20 @@ const UI = (() => {
     function syncCoverVideo() {
         const vid = $('coverVid');
         if (!vid.dataset.src || !vid.getAttribute('src')) return;   // still fetching
+        if (coverOutOfSight()) { if (!vid.paused) vid.pause(); return; }
         if (vid.paused) vid.play().catch(() => {});
+    }
+    // The timing editor takes the cover's place (lyric-editor.js). Left
+    // playing out of sight, the browser stops decoding the video, and back in
+    // view it froze until a later frame (Ryan, 2026-12-14, after going in and
+    // out of the editor; the same freeze as coming back from the background,
+    // v0.62). So it's paused meanwhile and picked up from the same frame.
+    function coverOutOfSight() { return document.body.classList.contains('ly-editing'); }
+    function coverBackInSight() {
+        const vid = $('coverVid');
+        if (!vid.dataset.src || !vid.getAttribute('src')) return;
+        try { vid.currentTime = vid.currentTime; } catch (e) { /* not ready */ }
+        syncCoverVideo();
     }
 
     function initCoverVideo() {
@@ -993,7 +1006,14 @@ const UI = (() => {
         // The word-timing editor (Digeratist's own browser only): its edits show
         // over the cover at once.
         LyricEditor.init();
-        LyricEditor.onChange(() => renderLyrics(true));
+        let editing = false;
+        LyricEditor.onChange(() => {
+            renderLyrics(true);
+            if (editing !== LyricEditor.isOpen()) {
+                editing = LyricEditor.isOpen();
+                if (editing) syncCoverVideo(); else coverBackInSight();
+            }
+        });
         Player.onSong(() => LyricEditor.songChanged());
         $('editBtn').addEventListener('click', () => LyricEditor.start());
         $('karaokeBtn').addEventListener('click', () => {

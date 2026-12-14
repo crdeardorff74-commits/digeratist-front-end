@@ -18,8 +18,11 @@
  * later one is just selected, to fix next.
  * The playing word lights up here, live, and the edits reach the lyrics over
  * the cover at once; Save stores them (as hand-saved, so an import never
- * overwrites them). Lines with no word times (or not timed at all) get one
- * chip for the whole line.
+ * overwrites them). Lines with no word times (or not timed at all) get a
+ * chip per word too (Ryan, 2026-12-14: Dead Weight opens with untimed lines):
+ * timing one word gives the rest of its line estimated times (dashed chips,
+ * a short step apart) that follow it until each is timed itself, so tapping
+ * along with N and the down arrow works through a line from scratch.
  *
  * Edits go into the STORED lines (raw), not the tidied ones the app shows
  * (Lyrics.tidy drops [directions] and joins split quotes): each shown word
@@ -38,6 +41,8 @@ const LyricEditor = (() => {
     // spreads tied words out (Lyrics.wordTimes), which would move the next one.
     const MIN_GAP_S = 0.12;   // a little over its 0.1, which floating point can miss
     const HOLD_MS = 4000;          // a hand scroll pauses the following this long
+    // Between estimated words: a usual sung word's length.
+    const EST_STEP_S = 0.3;
 
     let open = false;
     let key = null, label = '';
@@ -47,6 +52,8 @@ const LyricEditor = (() => {
     let token = null;
     let nowL = -1, nowK = -1, hold = 0, tick = 0;
     let wasPlaying = false, endedPause = false, ownSeek = false;
+    // Stored words ("line:word") whose times are only estimates, this visit.
+    let est = new Set();
     const changeListeners = [];
 
     const $ = (id) => document.getElementById(id);
@@ -60,6 +67,8 @@ const LyricEditor = (() => {
         return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2);
     }
     function changed() { for (const fn of changeListeners) fn(); }
+    // A shown line's words, timed or not (Lyrics.words only gives timed ones).
+    const split = (line) => (line && line.x ? line.x.split(/\s+/).filter(Boolean) : []);
 
     // ── The admin login ─────────────────────────────────────────────
     function borrowToken() {
@@ -119,6 +128,7 @@ const LyricEditor = (() => {
         original = clone(raw);
         lines = Lyrics.tidy(clone(raw));
         dirty = false; sel = null; nowL = nowK = -1;
+        est = new Set();
         open = true;
         document.body.classList.add('ly-editing');
         $('lyEdit').hidden = false;
@@ -202,11 +212,22 @@ const LyricEditor = (() => {
         b.disabled = !dirty || busy;
         b.title = dirty ? t('edit.unsaved') : '';
     }
-    /** Shown times of a line's words, or null when it has none to edit word by word. */
-    function wordTimes(line) {
-        const ws = Lyrics.words(line);
-        return ws && line.src && line.src.length === ws.length ? Lyrics.wordTimes(line) : null;
+    /** Can its words be edited one by one (each knows its stored word)? */
+    function byWord(line) {
+        const ws = split(line);
+        return !!(ws.length && line.src && line.src.length === ws.length);
     }
+    /**
+     * Shown times of a line's words, or null when it can't be edited word by
+     * word. A line without word times has nulls (its first word: the line's
+     * time, when it has one).
+     */
+    function wordTimes(line) {
+        if (!byWord(line)) return null;
+        if (Array.isArray(line.w)) return Lyrics.wordTimes(line);
+        return split(line).map((_, j) => (j === 0 && line.t != null ? line.t : null));
+    }
+    const isEst = (line, k) => est.has(line.src[k].join(':'));
     function renderList() {
         const list = $('leList');
         if (!list) return;
@@ -214,10 +235,10 @@ const LyricEditor = (() => {
         list.innerHTML = lines.map((line, l) => {
             if (!line.x) return '<div class="le-gap"></div>';
             const w = wordTimes(line);
-            const chip = (k, text, time) =>
-                `<button class="le-w${time == null ? ' le-untimed' : ''}" data-l="${l}" data-k="${k}"><span class="le-x">${esc(text)}</span><span class="le-t">${fmt(time)}</span></button>`;
+            const chip = (k, text, time, guess) =>
+                `<button class="le-w${time == null || guess ? ' le-untimed' : ''}" data-l="${l}" data-k="${k}"><span class="le-x">${esc(text)}</span><span class="le-t">${guess ? '~' : ''}${fmt(time)}</span></button>`;
             const body = w
-                ? Lyrics.words(line).map((x, k) => chip(k, Lyrics.face(x, true), w[k])).join('')
+                ? split(line).map((x, k) => chip(k, Lyrics.face(x, true), w[k], w[k] != null && isEst(line, k))).join('')
                 : chip(-1, Lyrics.face(line.x, true), line.t);
             return `<div class="le-line" data-l="${l}">${body}</div>`;
         }).join('');
@@ -252,7 +273,7 @@ const LyricEditor = (() => {
     function mark(time) {
         if (!open) return;
         const l = Lyrics.lineAt(lines, time);
-        const w = l >= 0 ? wordTimes(lines[l]) : null;
+        const w = l >= 0 && Array.isArray(lines[l].w) ? wordTimes(lines[l]) : null;
         const k = w ? Lyrics.wordAt(lines[l], time) : -1;
         if (l === nowL && k === nowK) return;
         const list = $('leList');
@@ -286,45 +307,75 @@ const LyricEditor = (() => {
     // ── Editing ─────────────────────────────────────────────────────
     /**
      * Puts time v (seconds) on shown line `line`'s word k (or the whole line,
-     * k -1) in the stored lines `raw`. Pure apart from raw; tested in
-     * digeratist/tests. A word stays between the words either side of it,
-     * MIN_GAP_S clear of them (halfway, when they're closer than that).
+     * k -1) in the stored lines `raw`. Pure apart from raw and est (a Set of
+     * "storedLine:word" whose times are estimates); tested in digeratist/tests.
+     * A word stays between the timed words either side of it, MIN_GAP_S clear
+     * of each word between (spread evenly, when they're closer than that).
+     * Estimated words don't hold it back: the ones between it and the next
+     * timed word either side are spread out again around it.
      */
-    function writeBack(raw, line, k, v) {
-        const ws = Lyrics.words(line);
-        const w = k >= 0 && ws && line.src && line.src.length === ws.length ? Lyrics.wordTimes(line).slice() : null;
-        if (w) {
-            let lo = k > 0 ? w[k - 1] + MIN_GAP_S : 0;
-            let hi = k < w.length - 1 ? w[k + 1] - MIN_GAP_S : Infinity;
-            if (lo > hi) lo = hi = (w[k - 1] + w[k + 1]) / 2;
-            w[k] = round(Math.min(Math.max(v, lo), hi));
-            // The whole line as shown goes back into the stored lines.
-            const kept = new Map();
-            line.src.forEach(([rl, rw], j) => {
-                raw[rl].w[rw] = w[j];
-                if (!kept.has(rl)) kept.set(rl, new Set());
-                kept.get(rl).add(rw);
-            });
-            for (const [rl, set] of kept) {
-                const r = raw[rl];
-                // Words tidy hides ([directions], a split quote) follow the
-                // word before them, or the first shown one.
-                const first = r.w.find((_, i) => set.has(i));
-                for (let j = 0; j < r.w.length; j++) {
-                    if (!set.has(j)) r.w[j] = j > 0 ? r.w[j - 1] : first;
-                }
-                r.t = r.w[0];
-            }
-        } else {
+    function writeBack(raw, line, k, v, est) {
+        est = est || new Set();
+        const ws = split(line);
+        if (!(k >= 0 && ws.length && line.src && line.src.length === ws.length)) {
             const r = raw[line.srcLine];
             r.t = round(Math.max(0, v));
             delete r.w;   // no word times to keep in step
+            return;
+        }
+        const id = (j) => line.src[j].join(':');
+        let w;
+        if (Array.isArray(line.w)) w = Lyrics.wordTimes(line).slice();
+        else {
+            // No word times yet: all but a line time on the first are estimates.
+            w = ws.map((_, j) => (j === 0 && line.t != null ? line.t : null));
+            ws.forEach((_, j) => { if (w[j] == null) est.add(id(j)); });
+        }
+        const fixed = (j) => w[j] != null && !est.has(id(j));
+        let a = k - 1; while (a >= 0 && !fixed(a)) a--;
+        let b = k + 1; while (b < w.length && !fixed(b)) b++;
+        let lo = a >= 0 ? w[a] + (k - a) * MIN_GAP_S : 0;
+        let hi = b < w.length ? w[b] - (b - k) * MIN_GAP_S : Infinity;
+        if (lo > hi) lo = hi = w[a] + (w[b] - w[a]) * (k - a) / (b - a);
+        w[k] = round(Math.min(Math.max(v, lo), hi));
+        est.delete(id(k));
+        // Estimated words before it: evenly from the timed word before, or
+        // a step apart (closer, near the song's start).
+        if (k - a > 1) {
+            const n = k - a;
+            const step = a >= 0 ? (w[k] - w[a]) / n : Math.min(EST_STEP_S, w[k] / k);
+            for (let j = a + 1; j < k; j++) w[j] = round(w[k] - (k - j) * step);
+        }
+        if (b - k > 1) {
+            const n = b - k;
+            const step = b < w.length ? (w[b] - w[k]) / n : EST_STEP_S;
+            for (let j = k + 1; j < b; j++) w[j] = round(w[k] + (j - k) * step);
+        }
+        // The whole line as shown goes back into the stored lines.
+        const kept = new Map();
+        line.src.forEach(([rl, rw], j) => {
+            const r = raw[rl];
+            const count = r.x.split(/\s+/).filter(Boolean).length;
+            if (!Array.isArray(r.w) || r.w.length !== count) r.w = new Array(count).fill(null);
+            r.w[rw] = w[j];
+            if (!kept.has(rl)) kept.set(rl, new Set());
+            kept.get(rl).add(rw);
+        });
+        for (const [rl, set] of kept) {
+            const r = raw[rl];
+            // Words tidy hides ([directions], a split quote) follow the
+            // word before them, or the first shown one.
+            const first = r.w.find((_, i) => set.has(i));
+            for (let j = 0; j < r.w.length; j++) {
+                if (!set.has(j)) r.w[j] = j > 0 ? r.w[j - 1] : first;
+            }
+            r.t = r.w[0];
         }
     }
 
     function setTime(v) {
         if (!sel || !isFinite(v)) return;
-        writeBack(raw, lines[sel.l], sel.k, v);
+        writeBack(raw, lines[sel.l], sel.k, v, est);
         lines = Lyrics.tidy(clone(raw));
         dirty = true;
         Lyrics.put(key, Lyrics.tidy(clone(raw)));

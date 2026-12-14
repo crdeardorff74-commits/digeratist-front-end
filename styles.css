@@ -865,6 +865,7 @@ body.ly-editing .cover-wrap { display: none; }
 }
 .le-x { font-weight: 700; }
 .le-w .le-t, .le-cur .le-t { font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.le-syl { font-size: 0.72rem; letter-spacing: 0.15em; color: var(--accent-2); }
 .le-w.le-untimed { opacity: 0.6; border-style: dashed; }
 .le-w.le-now { border-color: var(--accent-2); color: var(--accent-2); }
 .le-w.le-sel { background: var(--accent-2); border-color: var(--accent-2); color: var(--bg); }

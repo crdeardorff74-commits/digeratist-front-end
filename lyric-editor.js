@@ -24,7 +24,11 @@
  * a short step apart) that follow it until each is timed itself.
  * The N key sets the selected word to now AND moves on to the next word
  * (Ryan, 2026-12-14), so pressing it in time with the song times a run of
- * words; the Now button stays put, for fixing one word.
+ * words; the Now button stays put, for fixing one word. N is pressed on every
+ * SYLLABLE (Ryan: easiest to keep time that way): the first press times the
+ * word, and it moves on after as many presses as the word has syllables
+ * (syllables(), an English rule of thumb; dots in the bar count them down,
+ * and ↓ moves on early when it guessed too many).
  *
  * Edits go into the STORED lines (raw), not the tidied ones the app shows
  * (Lyrics.tidy drops [directions] and joins split quotes): each shown word
@@ -56,6 +60,8 @@ const LyricEditor = (() => {
     let wasPlaying = false, endedPause = false, ownSeek = false;
     // Stored words ("line:word") whose times are only estimates, this visit.
     let est = new Set();
+    // N presses still to come on the selected word's later syllables.
+    let sylLeft = 0, sylOf = '', sylAll = 0;
     const changeListeners = [];
 
     const $ = (id) => document.getElementById(id);
@@ -255,6 +261,12 @@ const LyricEditor = (() => {
         const line = lines[sel.l];
         return sel.k >= 0 ? wordTimes(line)[sel.k] : line.t;
     }
+    // The syllables N has had (●) and still expects (○) on this word.
+    function dots() {
+        if (!(sylLeft > 0 && sylOf === selId())) return '';
+        const had = sylAll - sylLeft;
+        return ` <span class="le-syl" aria-hidden="true">${'●'.repeat(had)}${'○'.repeat(sylLeft)}</span>`;
+    }
     function renderSel() {
         const bar = $('leBar');
         if (!bar) return;
@@ -264,7 +276,7 @@ const LyricEditor = (() => {
         c.classList.add('le-sel');
         const btn = (act, text, title) => `<button class="pill" data-act="${act}"${title ? ` title="${esc(title)}"` : ''}>${esc(text)}</button>`;
         bar.innerHTML = `
-            <div class="le-cur"><span class="le-x">${esc(c.querySelector('.le-x').textContent)}</span> <span class="le-t">${fmt(selTime())}</span></div>
+            <div class="le-cur"><span class="le-x">${esc(c.querySelector('.le-x').textContent)}</span> <span class="le-t">${fmt(selTime())}</span>${dots()}</div>
             <div class="le-acts">
                 ${btn('n-big', '−' + BIG_STEP_S)}${btn('n-small', '−' + STEP_S)}${btn('p-small', '+' + STEP_S)}${btn('p-big', '+' + BIG_STEP_S)}
                 ${btn('now', t('edit.now'), t('edit.nowTip'))}${btn('replay', t('edit.replay'))}
@@ -307,6 +319,41 @@ const LyricEditor = (() => {
     }
 
     // ── Editing ─────────────────────────────────────────────────────
+    /**
+     * Roughly how many syllables a sung word has: vowel groups, less a
+     * silent final e / es / ed. An English rule of thumb ("graveyard" 2,
+     * "machine" 2, "choices" 2, "lonely" 2, "wanted" 2, "the" 1); at least 1. Exported
+     * for the tests.
+     */
+    function syllables(word) {
+        let w = String(word).toLowerCase().replace(/[^a-zà-ÿ]/g, '');
+        if (!w) return 1;
+        if (w.length <= 3) return 1;
+        const extra = (w.match(/[aeiouy]ing/g) || []).length;          // be-ing, go-ing
+        w = w.replace(/([^aeiouy])e(ly|ful|ment|ness|less)$/, '$1$2')     // lone-ly
+             .replace(/([^aeiouy])es$/, (m, c, i, all) =>                 // planets; but choi-ces, wish-es
+                 /(?:[sxzcg]|ch|sh)es$/.test(all) ? m : c)
+             .replace(/([^aeiouytd])ed$/, '$1')                           // played; but want-ed
+             .replace(/([^aeiouyl])e$/, '$1')                              // machine; but lit-tle
+             .replace(/^y/, '');                                           // yeah, you
+        const n = (w.match(/[aeiouyà-ÿ]+/g) || []).length + extra;
+        return Math.max(1, n);
+    }
+    const selId = () => (sel ? sel.l + ':' + sel.k : '');
+    /** The N key: a syllable of the selected word, sung now. */
+    function tap() {
+        if (sylLeft > 0 && sylOf === selId()) {
+            sylLeft--;
+            if (sylLeft === 0) step(1); else renderSel();
+            return;
+        }
+        setTime(Player.time().t);
+        const c = chipOf(sel);
+        sylAll = sel.k >= 0 && c ? syllables(c.querySelector('.le-x').textContent) : 1;
+        sylLeft = sylAll - 1;
+        sylOf = selId();
+        if (sylLeft === 0) step(1); else renderSel();
+    }
     /**
      * Puts time v (seconds) on shown line `line`'s word k (or the whole line,
      * k -1) in the stored lines `raw`. Pure apart from raw and est (a Set of
@@ -391,7 +438,7 @@ const LyricEditor = (() => {
         Player.seek(Math.max(0, (v == null ? Player.time().t : v) - REPLAY_LEAD_S));
         if (!Player.isPlaying()) { ownSeek = true; Player.play(); }
     }
-    function select(s) { sel = s; renderSel(); const c = chipOf(sel); if (c) c.focus({ preventScroll: false }); }
+    function select(s) { sel = s; sylLeft = 0; renderSel(); const c = chipOf(sel); if (c) c.focus({ preventScroll: false }); }
     function step(dir) {
         const all = [...$('leList').querySelectorAll('.le-w')];
         const i = all.indexOf(chipOf(sel));
@@ -441,7 +488,7 @@ const LyricEditor = (() => {
             else if (sel && e.key === 'ArrowRight') fn = () => nudge(e.shiftKey ? BIG_STEP_S : STEP_S);
             else if (sel && e.key === 'ArrowUp') fn = () => step(-1);
             else if (sel && e.key === 'ArrowDown') fn = () => step(1);
-            else if (sel && (e.key === 'n' || e.key === 'N')) fn = () => { setTime(Player.time().t); step(1); };
+            else if (sel && (e.key === 'n' || e.key === 'N')) fn = tap;
             else if (sel && e.key === 'Enter' && !(tg && tg.closest && tg.closest('.le-bar, .le-head'))) fn = replay;
             else if (sel && e.key === 'Escape') fn = () => select(null);
             if (!fn) return;
@@ -469,7 +516,7 @@ const LyricEditor = (() => {
     }
 
     return {
-        init, start, close, songChanged, allowed, writeBack,
+        init, start, close, songChanged, allowed, writeBack, syllables,
         isOpen: () => open,
         onChange: (fn) => changeListeners.push(fn),
     };

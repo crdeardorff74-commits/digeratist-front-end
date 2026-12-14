@@ -12,8 +12,10 @@
  * keys), or set it to the playing time (Now), and Replay from just before it.
  * Playing again after a pause starts at the selected word (Ryan, 2026-12-13:
  * fix one, pick one a few back, press play to watch them go by). Clicking a
- * word selects it and pauses or plays (2026-12-14): so a click while playing
- * stops on that word, and one while paused plays from it.
+ * word selects it (2026-12-14). Playing, the click also pauses. Paused, it
+ * plays only when the word is EARLIER than the selected one (or, with none,
+ * the one last sung): pick a word a few back and it plays from there; a
+ * later one is just selected, to fix next.
  * The playing word lights up here, live, and the edits reach the lyrics over
  * the cover at once; Save stores them (as hand-saved, so an import never
  * overwrites them). Lines with no word times (or not timed at all) get one
@@ -347,7 +349,16 @@ const LyricEditor = (() => {
         const panel = $('lyEdit');
         panel.addEventListener('click', (e) => {
             const c = e.target.closest('.le-w');
-            if (c) { select({ l: Number(c.dataset.l), k: Number(c.dataset.k) }); Player.toggle(); return; }
+            if (c) {
+                const all = [...$('leList').querySelectorAll('.le-w')];
+                const ref = chipOf(sel) || $('leList').querySelector('.le-w.le-now');
+                const earlier = !!ref && all.indexOf(c) < all.indexOf(ref);
+                const playing = Player.isPlaying();
+                select({ l: Number(c.dataset.l), k: Number(c.dataset.k) });
+                if (playing) Player.pause();
+                else if (earlier) Player.play();
+                return;
+            }
             const b = e.target.closest('button[data-act]');
             if (!b) return;
             const act = b.dataset.act;

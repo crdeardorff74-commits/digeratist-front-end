@@ -43,6 +43,7 @@ const Player = (() => {
     const playedNew = new Set();  // queued new songs already played this session
     let currentSrc = '';          // the file playing: current's own, or its instrumental (karaoke)
     let swapping = false;         // switching file mid-song (karaoke on/off)
+    let preview = false;          // current is only shown, on a first visit: nothing ever played (cueStartup)
 
     const songListeners = [], stateListeners = [], timeListeners = [];
     const emit = (list, ...args) => { for (const fn of list) fn(...args); };
@@ -157,7 +158,10 @@ const Player = (() => {
         };
         audio.addEventListener('loadedmetadata', resumeAt);
     }
-    Settings.onChange((name) => { if (name === 'karaoke') refreshSource(); });
+    Settings.onChange((name) => {
+        if (name === 'karaoke') refreshSource();
+        if (['mode', 'soundtrack', 'excludedPlaylists', 'hideExplicit', 'sort', 'shuffle'].includes(name)) refreshPreview();
+    });
 
     /** Cue without playing (startup: browsers block audio before a tap). */
     function cue(song, startAt, detour) { if (song) load(song, startAt || 0, detour); }
@@ -165,7 +169,8 @@ const Player = (() => {
     /**
      * Startup: cue the first waiting new song if there is one (it plays
      * before anything else), otherwise resume the last song where it was.
-     * Nothing cued on a first visit — Play then picks from the rotation.
+     * On a first visit: the song Play would start with, the first one in the
+     * list that's in rotation, so the player isn't blank (Ryan, 2026-12-15).
      */
     function cueStartup() {
         if (current) return;
@@ -176,8 +181,35 @@ const Player = (() => {
         if (shared) { cue(shared, 0, true); return; }
         const fresh = nextFromNewQueue();
         if (fresh) { cue(fresh, 0, true); return; }
-        const last = Catalog.get(Settings.read('lastSong'));
-        if (last && Ratings.get(last.key) > 0) cue(last, Settings.read('lastPosition'));
+        const last = savedSpot();
+        if (last && Ratings.get(last.key) > 0) { cue(last, Settings.read('lastPosition')); return; }
+        cueFirst(pickNext());
+    }
+    function cueFirst(first) {
+        if (!first) return;
+        preview = !Settings.read('lastPlayedAt');
+        // Many visitors only look: don't fetch the whole file until it plays.
+        audio.preload = 'metadata';
+        cue(first.song, first.startAt, first.detour);
+    }
+    /** The listener changed what plays before playing anything: show what
+     *  Play would now start with. */
+    function refreshPreview() {
+        if (!preview) return;
+        const shown = current;
+        current = null;
+        playedThisSession.clear();
+        const first = pickNext();
+        current = shown;
+        if (first && first.song.key !== shown.key) cueFirst(first);
+        else playedThisSession.add(shown.key);
+    }
+
+    /** The song the listener left off on, or null. One that was only shown on
+     *  a first visit, never played, doesn't count: next time the list may
+     *  start with a newer one. */
+    function savedSpot() {
+        return Settings.read('lastPlayedAt') ? Catalog.get(Settings.read('lastSong')) : null;
     }
 
     /**
@@ -246,7 +278,7 @@ const Player = (() => {
         // spot. A song left part-way resumes where it stopped; otherwise the
         // order carries on from the song after it.
         if (!current || currentIsDetour) {
-            const spot = Catalog.get(Settings.read('lastSong'));
+            const spot = savedSpot();
             if (spot) {
                 const at = Settings.read('lastPosition');
                 if (at > 0 && isEligible(spot) && (!current || spot.key !== current.key)) return { song: spot, startAt: at };
@@ -292,12 +324,15 @@ const Player = (() => {
     /** Ratings / filters changed. A song just rated 0 stops at once; anything else plays out. */
     function reconsider() {
         if (current && Ratings.get(current.key) === 0 && !audio.paused) next();
+        refreshPreview();
         emit(stateListeners);
     }
 
     // ── Audio events ───────────────────────────────────────────────
     audio.addEventListener('play', () => {
         stopped = false;
+        preview = false;
+        audio.preload = 'auto';      // cueFirst may have held it back
         if (current) {
             Settings.write('lastPlayedAt', Date.now());
             removeFromNewQueue(current.key);

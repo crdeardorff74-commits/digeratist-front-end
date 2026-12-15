@@ -8,6 +8,8 @@
  * Playlists meant for invited listeners (AUDIENCE_PLAYLISTS) are taken out
  * here, for everyone without the tag or ?track=false, so nothing else in the app has to know.
  * The cache keeps the full catalogue: the tag can change between visits.
+ *
+ * The API tailors the catalogue by audience too, so query() says who's asking.
  */
 const Catalog = (() => {
     const CACHE_KEY = PROJECT_SLUG + '_catalog_v1';
@@ -42,6 +44,13 @@ const Catalog = (() => {
         return { songs: out, playlists: allPlaylists.filter((p) => !hidden.has(p.id)) };
     }
 
+    /** Who is asking, for the API: '?track=false', '?aud=<tag>' or ''. */
+    function query() {
+        if (Tracking.optedOut()) return '?track=false';
+        const tag = Audience.get();
+        return tag ? '?aud=' + encodeURIComponent(tag) : '';
+    }
+
     function readCache() {
         try {
             const raw = localStorage.getItem(CACHE_KEY);
@@ -52,7 +61,7 @@ const Catalog = (() => {
 
     /** Resolves true when fresh data arrived (and differs from what was cached). */
     async function refresh() {
-        const res = await fetch(AppConfig.API + '/api/digeratist/catalog', { cache: 'no-store' });
+        const res = await fetch(AppConfig.API + '/api/digeratist/catalog' + query(), { cache: 'no-store' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         const json = JSON.stringify(data);
@@ -78,7 +87,7 @@ const Catalog = (() => {
     function audioUrl(song) { return AppConfig.MUSIC_BASE_URL + encodeURIComponent(song.filename); }
 
     return {
-        readCache, refresh, changed, audioUrl,
+        readCache, refresh, changed, audioUrl, query,
         all: () => songs,
         everything: () => everything,   // for publishing favourites only
         playlists: () => playlists,

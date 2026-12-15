@@ -120,7 +120,7 @@ const Lyrics = (() => {
     function get(song) {
         if (!song || !song.lyrics) return Promise.resolve(null);
         if (!cache.has(song.key)) {
-            const p = fetch(`${AppConfig.API}/api/digeratist/lyrics/${encodeURIComponent(song.key)}`)
+            const p = fetch(`${AppConfig.API}/api/digeratist/lyrics/${encodeURIComponent(song.key)}${Catalog.query()}`)
                 .then((r) => (r.ok ? r.json() : null))
                 .then((d) => (d && Array.isArray(d.lines) ? tidy(d.lines) : null))
                 .catch(() => { cache.delete(song.key); return null; });   // offline: try again next time

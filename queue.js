@@ -160,7 +160,10 @@ const Queue = (() => {
     /** Titles in natural order: numbers count as numbers, so "F Word 2"
      *  comes before "F Word 10" (Ryan, 2026-12-10). */
     function byTitle(a, b) {
-        return a.label.localeCompare(b.label, undefined, { numeric: true, sensitivity: 'base' });
+        // Closing brackets don't count: a space sorts before one, which put
+        // "(Funk Redux)" ahead of "(Funk)" (Ryan, 2026-12-15).
+        const bare = (x) => x.label.replace(/\)/g, '');
+        return bare(a).localeCompare(bare(b), undefined, { numeric: true, sensitivity: 'base' });
     }
 
     /** Library order. sort: 'newest' | 'oldest' | 'title'. Returns a new array. */

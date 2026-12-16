@@ -26,6 +26,7 @@ const Settings = (() => {
         excludedPlaylists: '[]',       // JSON array of UNticked playlist ids
         lastSong: '',
         lastPosition: 0,
+        lastCounted: false,            // that play of lastSong already counted as a listen
         lastPlayedAt: 0,               // ms; drives the "new since your last listen" queue
         newQueue: '[]',                // JSON array of song keys still waiting in that queue
     };

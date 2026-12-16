@@ -120,6 +120,10 @@ const Player = (() => {
             audio.addEventListener('loadedmetadata', seekOnce);
         }
         if (!detour) {
+            // Picked up part-way: the same play goes on, so it isn't a second
+            // listen if it already counted (Ryan, 2026-12-16).
+            if (startAt > 0 && Settings.read('lastSong') === song.key) listenSent = Settings.read('lastCounted');
+            else Settings.write('lastCounted', false);
             Settings.write('lastSong', song.key);
             Settings.write('lastPosition', startAt || 0);
         }
@@ -220,12 +224,15 @@ const Player = (() => {
      * new page yet); then the song simply waits, cued, on Play.
      */
     function snapshot() {
-        return current ? { key: current.key, t: audio.currentTime || 0, detour: currentIsDetour, playing: !audio.paused } : null;
+        return current ? { key: current.key, t: audio.currentTime || 0, detour: currentIsDetour, playing: !audio.paused,
+                           counted: listenSent, played: playedSeconds } : null;
     }
     function resume(snap) {
         const song = snap && Catalog.get(snap.key);
         if (!song || current) return false;
         load(song, snap.t, snap.detour);
+        listenSent = !!snap.counted;
+        playedSeconds = snap.played || 0;
         if (snap.playing) {
             const p = audio.play();
             if (p && p.catch) p.catch(() => emit(stateListeners));
@@ -255,6 +262,9 @@ const Player = (() => {
     /** auto = called because the song ended (vs. the listener pressing Next). */
     function next(auto) {
         if (auto && current && Settings.read('repeat') === 'one') {
+            // Each time round is a listen of its own.
+            playedSeconds = 0; lastTick = null; listenSent = false;
+            if (!currentIsDetour) Settings.write('lastCounted', false);
             audio.currentTime = 0; play(); return;
         }
         const pick = pickNext(auto);
@@ -372,6 +382,7 @@ const Player = (() => {
         const need = Math.min(LISTEN_THRESHOLD_SECONDS, isFinite(audio.duration) ? audio.duration - 1 : LISTEN_THRESHOLD_SECONDS);
         if (playedSeconds >= need || (ended && playedSeconds >= need * 0.9)) {
             listenSent = true;
+            if (!currentIsDetour) Settings.write('lastCounted', true);
             Tracking.listen(current.key);
         }
     }

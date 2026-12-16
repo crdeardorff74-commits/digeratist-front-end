@@ -208,6 +208,19 @@ svg { width: 1.4em; height: 1.4em; fill: currentColor; display: block; }
 }
 @media (hover: hover) { .pill:hover { background: rgba(255, 255, 255, 0.14); } }
 .pill:active { transform: scale(0.97); }
+/* Install app glows slowly, so it gets noticed (Ryan, 2026-12-16: no installs
+   in 25 visits). Only a layer's opacity moves, which costs no repainting (the
+   cover video is sensitive to that). Reduced motion: a steady half glow. */
+#installBtn { position: relative; isolation: isolate; }
+#installBtn::before {
+    content: ''; position: absolute; inset: -1px; z-index: -1; border-radius: inherit;
+    background: linear-gradient(135deg, var(--accent), #b44dff);
+    box-shadow: 0 0 1em rgba(255, 61, 154, 0.7);
+    opacity: 0; pointer-events: none; will-change: opacity;
+    animation: install-glow 3.2s ease-in-out infinite;
+}
+@keyframes install-glow { 50% { opacity: 0.9; } }
+@media (prefers-reduced-motion: reduce) { #installBtn::before { animation: none !important; opacity: 0.5; } }
 .pill.small { font-size: 0.78em; padding: 0.3em 0.75em; }
 .pill.danger { border-color: rgba(255, 90, 90, 0.5); color: var(--danger); }
 .pill.suno svg { width: 1.1em; height: 1.1em; }

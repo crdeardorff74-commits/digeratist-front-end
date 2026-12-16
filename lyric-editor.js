@@ -347,7 +347,7 @@ const LyricEditor = (() => {
             if (sylLeft === 0) step(1); else renderSel();
             return;
         }
-        setTime(Player.time().t);
+        setTime(Player.time().t, true);
         const c = chipOf(sel);
         sylAll = sel.k >= 0 && c ? syllables(c.querySelector('.le-x').textContent) : 1;
         sylLeft = sylAll - 1;
@@ -362,8 +362,11 @@ const LyricEditor = (() => {
      * of each word between (spread evenly, when they're closer than that).
      * Estimated words don't hold it back: the ones between it and the next
      * timed word either side are spread out again around it.
+     * now: v is where the word was just heard (N, the Now button), so it wins
+     * (Ryan, 2026-12-16: Fallin' Apart's words were parked too early and held
+     * every tap back). Words on the line it passes become estimates around it.
      */
-    function writeBack(raw, line, k, v, est) {
+    function writeBack(raw, line, k, v, est, now) {
         est = est || new Set();
         const ws = split(line);
         if (!(k >= 0 && ws.length && line.src && line.src.length === ws.length)) {
@@ -379,6 +382,12 @@ const LyricEditor = (() => {
             // No word times yet: all but a line time on the first are estimates.
             w = ws.map((_, j) => (j === 0 && line.t != null ? line.t : null));
             ws.forEach((_, j) => { if (w[j] == null) est.add(id(j)); });
+        }
+        if (now) {
+            ws.forEach((_, j) => {
+                if (w[j] == null || j === k) return;
+                if (j > k ? w[j] < v + (j - k) * MIN_GAP_S : w[j] > v - (k - j) * MIN_GAP_S) est.add(id(j));
+            });
         }
         const fixed = (j) => w[j] != null && !est.has(id(j));
         let a = k - 1; while (a >= 0 && !fixed(a)) a--;
@@ -422,9 +431,9 @@ const LyricEditor = (() => {
         }
     }
 
-    function setTime(v) {
+    function setTime(v, now) {
         if (!sel || !isFinite(v)) return;
-        writeBack(raw, lines[sel.l], sel.k, v, est);
+        writeBack(raw, lines[sel.l], sel.k, v, est, now);
         lines = Lyrics.tidy(clone(raw));
         dirty = true;
         Lyrics.put(key, Lyrics.tidy(clone(raw)));
@@ -466,7 +475,7 @@ const LyricEditor = (() => {
             if (act === 'done') close();
             else if (act === 'save') save();
             else if (act === 'back') Player.seek(Math.max(0, Player.time().t - BACK_S));
-            else if (act === 'now') setTime(Player.time().t);
+            else if (act === 'now') setTime(Player.time().t, true);
             else if (act === 'replay') replay();
             else if (act === 'n-big') nudge(-BIG_STEP_S);
             else if (act === 'n-small') nudge(-STEP_S);

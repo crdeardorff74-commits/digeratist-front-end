@@ -120,7 +120,10 @@ const Lyrics = (() => {
     function get(song) {
         if (!song || !song.lyrics) return Promise.resolve(null);
         if (!cache.has(song.key)) {
-            const p = fetch(`${AppConfig.API}/api/digeratist/lyrics/${encodeURIComponent(song.key)}${Catalog.query()}`)
+            // Never the browser's own copy: the API lets it keep one for 5
+            // minutes, so timings just saved were replaced by the old ones at
+            // the next catalogue refresh or reload (Ryan, 2026-12-16).
+            const p = fetch(`${AppConfig.API}/api/digeratist/lyrics/${encodeURIComponent(song.key)}${Catalog.query()}`, { cache: 'no-cache' })
                 .then((r) => (r.ok ? r.json() : null))
                 .then((d) => (d && Array.isArray(d.lines) ? tidy(d.lines) : null))
                 .catch(() => { cache.delete(song.key); return null; });   // offline: try again next time

@@ -1117,7 +1117,36 @@ const UI = (() => {
     }
 
     // ── Install (PWA) ──────────────────────────────────────────────
+    // iPhone / iPad: no browser there offers to install, so the button opens a
+    // how-to for Share > Add to Home Screen instead (Ryan, 2026-12-16).
+    function isIos() {
+        return /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+            (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);   // iPads say they're Macs
+    }
+    function initIosInstall() {
+        let standalone = navigator.standalone === true;
+        try { standalone = standalone || window.matchMedia('(display-mode: standalone)').matches; } catch (e) {}
+        if (standalone) return;
+        const btn = $('installBtn'), box = $('installOverlay');
+        btn.hidden = false;
+        // The Home Screen app has its own storage, so the audience tag must be
+        // in the address it opens. audience.js puts it in the manifest; it's in
+        // the page's address too while the how-to is up, in case iOS uses that.
+        const tagUrl = (on) => {
+            const tag = Audience.get();
+            if (!tag) return;
+            try {
+                const p = new URLSearchParams(location.search);
+                if (on) p.set('aud', tag); else p.delete('aud');
+                const q = p.toString();
+                history.replaceState(history.state, '', location.pathname + (q ? '?' + q : '') + location.hash);
+            } catch (e) {}
+        };
+        btn.addEventListener('click', () => openOverlay('installOverlay'));
+        new MutationObserver(() => tagUrl(!box.hidden)).observe(box, { attributes: true, attributeFilter: ['hidden'] });
+    }
     function initInstall() {
+        if (isIos()) { initIosInstall(); return; }
         window.addEventListener('beforeinstallprompt', (e) => {
             e.preventDefault();
             deferredInstall = e;

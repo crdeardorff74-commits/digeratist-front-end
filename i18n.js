@@ -24,6 +24,8 @@ const I18n = (() => {
         en: {
             'footer.privacy': 'Privacy', 'footer.terms': 'Terms', 'footer.about': 'About',
             'install.button': 'Install app',
+            'install.ios1': 'Tap <b>Share</b> in your browser. It may be behind the <b>•••</b> button.', 'install.ios2': 'Scroll down if you need to, and tap <b>Add to Home Screen</b>.',
+            'install.ios3': 'Tap <b>Add</b>.', 'install.iosNote': 'Don’t see it? Open this page in Safari and try again.',
             'btn.suno': 'Digeratist on Suno', 'btn.sunoSong': 'Open on Suno',
             'btn.share': 'Share', 'btn.settings': 'Settings', 'btn.seek': 'Position in song',
             'btn.karaoke': 'Karaoke', 'btn.lyrics': 'Lyrics', 'lyrics.failed': 'Could not load the lyrics',
@@ -72,6 +74,8 @@ const I18n = (() => {
         es: {
             'footer.privacy': 'Privacidad', 'footer.terms': 'Términos', 'footer.about': 'Acerca de',
             'install.button': 'Instalar app',
+            'install.ios1': 'Toca <b>Compartir</b> en tu navegador. Puede estar en el botón <b>•••</b>.', 'install.ios2': 'Baja si hace falta y toca <b>Añadir a pantalla de inicio</b>.',
+            'install.ios3': 'Toca <b>Añadir</b>.', 'install.iosNote': '¿No lo ves? Abre esta página en Safari e inténtalo de nuevo.',
             'btn.suno': 'Digeratist en Suno', 'btn.sunoSong': 'Abrir en Suno',
             'btn.share': 'Compartir', 'btn.settings': 'Ajustes', 'btn.seek': 'Posición en la canción',
             'btn.karaoke': 'Karaoke', 'btn.lyrics': 'Letra', 'lyrics.failed': 'No se pudo cargar la letra',
@@ -120,6 +124,8 @@ const I18n = (() => {
         fr: {
             'footer.privacy': 'Confidentialité', 'footer.terms': 'Conditions', 'footer.about': 'À propos',
             'install.button': "Installer l'app",
+            'install.ios1': 'Touchez <b>Partager</b> dans votre navigateur. Il peut se trouver derrière le bouton <b>•••</b>.', 'install.ios2': 'Faites défiler si besoin, puis touchez <b>Sur l’écran d’accueil</b>.',
+            'install.ios3': 'Touchez <b>Ajouter</b>.', 'install.iosNote': 'Vous ne le voyez pas ? Ouvrez cette page dans Safari et réessayez.',
             'btn.suno': 'Digeratist sur Suno', 'btn.sunoSong': 'Ouvrir sur Suno',
             'btn.share': 'Partager', 'btn.settings': 'Réglages', 'btn.seek': 'Position dans le titre',
             'btn.karaoke': 'Karaoké', 'btn.lyrics': 'Paroles', 'lyrics.failed': 'Impossible de charger les paroles',
@@ -168,6 +174,8 @@ const I18n = (() => {
         de: {
             'footer.privacy': 'Datenschutz', 'footer.terms': 'Bedingungen', 'footer.about': 'Über uns',
             'install.button': 'App installieren',
+            'install.ios1': 'Tippe in deinem Browser auf <b>Teilen</b>. Es kann hinter der Taste <b>•••</b> stecken.', 'install.ios2': 'Scrolle bei Bedarf nach unten und tippe auf <b>Zum Home-Bildschirm</b>.',
+            'install.ios3': 'Tippe auf <b>Hinzufügen</b>.', 'install.iosNote': 'Nicht zu sehen? Öffne diese Seite in Safari und versuch es noch einmal.',
             'btn.suno': 'Digeratist auf Suno', 'btn.sunoSong': 'Auf Suno öffnen',
             'btn.share': 'Teilen', 'btn.settings': 'Einstellungen', 'btn.seek': 'Position im Song',
             'btn.karaoke': 'Karaoke', 'btn.lyrics': 'Songtext', 'lyrics.failed': 'Songtext konnte nicht geladen werden',
@@ -216,6 +224,8 @@ const I18n = (() => {
         pt: {
             'footer.privacy': 'Privacidade', 'footer.terms': 'Termos', 'footer.about': 'Sobre',
             'install.button': 'Instalar app',
+            'install.ios1': 'Toque em <b>Compartilhar</b> no navegador. Pode estar no botão <b>•••</b>.', 'install.ios2': 'Role para baixo se precisar e toque em <b>Adicionar à Tela de Início</b>.',
+            'install.ios3': 'Toque em <b>Adicionar</b>.', 'install.iosNote': 'Não apareceu? Abra esta página no Safari e tente de novo.',
             'btn.suno': 'Digeratist no Suno', 'btn.sunoSong': 'Abrir no Suno',
             'btn.share': 'Compartilhar', 'btn.settings': 'Configurações', 'btn.seek': 'Posição na música',
             'btn.karaoke': 'Karaokê', 'btn.lyrics': 'Letra', 'lyrics.failed': 'Não foi possível carregar a letra',
@@ -264,6 +274,8 @@ const I18n = (() => {
         ja: {
             'footer.privacy': 'プライバシー', 'footer.terms': '利用規約', 'footer.about': '概要',
             'install.button': 'アプリをインストール',
+            'install.ios1': 'ブラウザの<b>共有</b>をタップします。<b>•••</b>ボタンの中にあることもあります。', 'install.ios2': '必要なら下にスクロールして、<b>ホーム画面に追加</b>をタップします。',
+            'install.ios3': '<b>追加</b>をタップします。', 'install.iosNote': '見つからないときは、このページをSafariで開いてもう一度お試しください。',
             'btn.suno': 'SunoのDigeratist', 'btn.sunoSong': 'Sunoで開く',
             'btn.share': 'シェア', 'btn.settings': '設定', 'btn.seek': '再生位置',
             'btn.karaoke': 'カラオケ', 'btn.lyrics': '歌詞', 'lyrics.failed': '歌詞を読み込めませんでした',
@@ -312,6 +324,8 @@ const I18n = (() => {
         ko: {
             'footer.privacy': '개인정보', 'footer.terms': '이용약관', 'footer.about': '소개',
             'install.button': '앱 설치',
+            'install.ios1': '브라우저에서 <b>공유</b>를 누르세요. <b>•••</b> 버튼 안에 있을 수도 있습니다.', 'install.ios2': '필요하면 아래로 스크롤해 <b>홈 화면에 추가</b>를 누르세요.',
+            'install.ios3': '<b>추가</b>를 누르세요.', 'install.iosNote': '보이지 않나요? 이 페이지를 Safari에서 열고 다시 시도하세요.',
             'btn.suno': 'Suno의 Digeratist', 'btn.sunoSong': 'Suno에서 열기',
             'btn.share': '공유', 'btn.settings': '설정', 'btn.seek': '곡 재생 위치',
             'btn.karaoke': '노래방', 'btn.lyrics': '가사', 'lyrics.failed': '가사를 불러올 수 없습니다',
@@ -360,6 +374,8 @@ const I18n = (() => {
         zh: {
             'footer.privacy': '隐私', 'footer.terms': '条款', 'footer.about': '关于',
             'install.button': '安装应用',
+            'install.ios1': '在浏览器中点按<b>共享</b>。它可能在 <b>•••</b> 按钮里。', 'install.ios2': '如有需要向下滚动，然后点按<b>添加到主屏幕</b>。',
+            'install.ios3': '点按<b>添加</b>。', 'install.iosNote': '没看到？请在 Safari 中打开此页面再试一次。',
             'btn.suno': 'Suno 上的 Digeratist', 'btn.sunoSong': '在 Suno 上打开',
             'btn.share': '分享', 'btn.settings': '设置', 'btn.seek': '播放进度',
             'btn.karaoke': '卡拉OK', 'btn.lyrics': '歌词', 'lyrics.failed': '无法加载歌词',
@@ -408,6 +424,8 @@ const I18n = (() => {
         ru: {
             'footer.privacy': 'Конфиденциальность', 'footer.terms': 'Условия', 'footer.about': 'О проекте',
             'install.button': 'Установить приложение',
+            'install.ios1': 'Нажмите <b>Поделиться</b> в браузере. Кнопка может быть в меню <b>•••</b>.', 'install.ios2': 'При необходимости прокрутите вниз и нажмите <b>На экран «Домой»</b>.',
+            'install.ios3': 'Нажмите <b>Добавить</b>.', 'install.iosNote': 'Не видите? Откройте эту страницу в Safari и попробуйте снова.',
             'btn.suno': 'Digeratist на Suno', 'btn.sunoSong': 'Открыть на Suno',
             'btn.share': 'Поделиться', 'btn.settings': 'Настройки', 'btn.seek': 'Позиция в песне',
             'btn.karaoke': 'Караоке', 'btn.lyrics': 'Текст песни', 'lyrics.failed': 'Не удалось загрузить текст песни',
@@ -456,6 +474,8 @@ const I18n = (() => {
         it: {
             'footer.privacy': 'Privacy', 'footer.terms': 'Termini', 'footer.about': 'Info',
             'install.button': "Installa l'app",
+            'install.ios1': 'Tocca <b>Condividi</b> nel browser. Potrebbe essere dietro il pulsante <b>•••</b>.', 'install.ios2': 'Scorri verso il basso se serve e tocca <b>Aggiungi alla schermata Home</b>.',
+            'install.ios3': 'Tocca <b>Aggiungi</b>.', 'install.iosNote': 'Non lo vedi? Apri questa pagina in Safari e riprova.',
             'btn.suno': 'Digeratist su Suno', 'btn.sunoSong': 'Apri su Suno',
             'btn.share': 'Condividi', 'btn.settings': 'Impostazioni', 'btn.seek': 'Posizione nel brano',
             'btn.karaoke': 'Karaoke', 'btn.lyrics': 'Testo', 'lyrics.failed': 'Impossibile caricare il testo',
@@ -504,6 +524,8 @@ const I18n = (() => {
         nl: {
             'footer.privacy': 'Privacy', 'footer.terms': 'Voorwaarden', 'footer.about': 'Over',
             'install.button': 'App installeren',
+            'install.ios1': 'Tik op <b>Deel</b> in je browser. Het kan achter de knop <b>•••</b> zitten.', 'install.ios2': 'Scrol zo nodig omlaag en tik op <b>Zet op beginscherm</b>.',
+            'install.ios3': 'Tik op <b>Voeg toe</b>.', 'install.iosNote': 'Zie je het niet? Open deze pagina in Safari en probeer het opnieuw.',
             'btn.suno': 'Digeratist op Suno', 'btn.sunoSong': 'Openen op Suno',
             'btn.share': 'Delen', 'btn.settings': 'Instellingen', 'btn.seek': 'Positie in nummer',
             'btn.karaoke': 'Karaoke', 'btn.lyrics': 'Songtekst', 'lyrics.failed': 'Kan de songtekst niet laden',
@@ -552,6 +574,8 @@ const I18n = (() => {
         pl: {
             'footer.privacy': 'Prywatność', 'footer.terms': 'Warunki', 'footer.about': 'O nas',
             'install.button': 'Zainstaluj aplikację',
+            'install.ios1': 'Stuknij <b>Udostępnij</b> w przeglądarce. Może być pod przyciskiem <b>•••</b>.', 'install.ios2': 'W razie potrzeby przewiń w dół i stuknij <b>Do ekranu początkowego</b>.',
+            'install.ios3': 'Stuknij <b>Dodaj</b>.', 'install.iosNote': 'Nie widzisz tego? Otwórz tę stronę w Safari i spróbuj ponownie.',
             'btn.suno': 'Digeratist na Suno', 'btn.sunoSong': 'Otwórz na Suno',
             'btn.share': 'Udostępnij', 'btn.settings': 'Ustawienia', 'btn.seek': 'Pozycja w utworze',
             'btn.karaoke': 'Karaoke', 'btn.lyrics': 'Tekst', 'lyrics.failed': 'Nie udało się wczytać tekstu',
@@ -600,6 +624,8 @@ const I18n = (() => {
         tr: {
             'footer.privacy': 'Gizlilik', 'footer.terms': 'Koşullar', 'footer.about': 'Hakkında',
             'install.button': 'Uygulamayı yükle',
+            'install.ios1': 'Tarayıcında <b>Paylaş</b>’a dokun. <b>•••</b> düğmesinin içinde olabilir.', 'install.ios2': 'Gerekirse aşağı kaydır ve <b>Ana Ekrana Ekle</b>’ye dokun.',
+            'install.ios3': '<b>Ekle</b>’ye dokun.', 'install.iosNote': 'Göremiyor musun? Bu sayfayı Safari’de açıp tekrar dene.',
             'btn.suno': "Suno'da Digeratist", 'btn.sunoSong': 'Suno\'da aç',
             'btn.share': 'Paylaş', 'btn.settings': 'Ayarlar', 'btn.seek': 'Şarkıdaki konum',
             'btn.karaoke': 'Karaoke', 'btn.lyrics': 'Şarkı sözleri', 'lyrics.failed': 'Şarkı sözleri yüklenemedi',
@@ -648,6 +674,8 @@ const I18n = (() => {
         ar: {
             'footer.privacy': 'الخصوصية', 'footer.terms': 'الشروط', 'footer.about': 'حول',
             'install.button': 'تثبيت التطبيق',
+            'install.ios1': 'اضغط <b>مشاركة</b> في متصفحك. قد تجدها داخل زر <b>•••</b>.', 'install.ios2': 'مرّر للأسفل إذا لزم الأمر، ثم اضغط <b>إضافة إلى الشاشة الرئيسية</b>.',
+            'install.ios3': 'اضغط <b>إضافة</b>.', 'install.iosNote': 'لا تراها؟ افتح هذه الصفحة في Safari وحاول مرة أخرى.',
             'btn.suno': 'Digeratist على Suno', 'btn.sunoSong': 'افتح على Suno',
             'btn.share': 'مشاركة', 'btn.settings': 'الإعدادات', 'btn.seek': 'الموضع في الأغنية',
             'btn.karaoke': 'كاريوكي', 'btn.lyrics': 'كلمات الأغنية', 'lyrics.failed': 'تعذّر تحميل كلمات الأغنية',
@@ -696,6 +724,8 @@ const I18n = (() => {
         hi: {
             'footer.privacy': 'गोपनीयता', 'footer.terms': 'शर्तें', 'footer.about': 'परिचय',
             'install.button': 'ऐप इंस्टॉल करें',
+            'install.ios1': 'अपने ब्राउज़र में <b>शेयर करें</b> पर टैप करें। यह <b>•••</b> बटन के अंदर हो सकता है।', 'install.ios2': 'ज़रूरत हो तो नीचे स्क्रोल करें और <b>होम स्क्रीन में जोड़ें</b> पर टैप करें।',
+            'install.ios3': '<b>जोड़ें</b> पर टैप करें।', 'install.iosNote': 'नहीं दिख रहा? यह पेज Safari में खोलकर फिर कोशिश करें।',
             'btn.suno': 'Suno पर Digeratist', 'btn.sunoSong': 'Suno पर खोलें',
             'btn.share': 'साझा करें', 'btn.settings': 'सेटिंग्स', 'btn.seek': 'गाने में स्थिति',
             'btn.karaoke': 'कराओके', 'btn.lyrics': 'बोल', 'lyrics.failed': 'बोल लोड नहीं हो सके',

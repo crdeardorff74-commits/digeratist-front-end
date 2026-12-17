@@ -759,7 +759,17 @@ const UI = (() => {
         btn.setAttribute('aria-pressed', String(view === 'blogs'));
         btn.title = I18n.t(view === 'blogs' ? 'blog.hide' : 'blog.show');
         $('brandSwitch').textContent = btn.title;
-        document.title = view === 'blogs' ? PROJECT_NAME.split(': ')[0] + ': ' + AppConfig.BLOGS_SUBTITLE : PROJECT_NAME;
+        renderTitle();
+    }
+    // The tab (or app window) is named after the song while one plays, in
+    // either view, and goes back to the app's name on pause (Ryan,
+    // 2026-12-17). The song comes first: a narrow tab cuts off the end.
+    function renderTitle() {
+        const brand = PROJECT_NAME.split(': ')[0];
+        const song = Player.isPlaying() && Player.current();
+        const title = song ? `${song.label} — ${brand}`
+            : view === 'blogs' ? `${brand}: ${AppConfig.BLOGS_SUBTITLE}` : PROJECT_NAME;
+        if (document.title !== title) document.title = title;
     }
     function setView(v) {
         if (v === view) return;
@@ -821,7 +831,7 @@ const UI = (() => {
 
     // ── Static text ────────────────────────────────────────────────
     function refreshText() {
-        document.title = PROJECT_NAME;
+        renderTitle();
         const parts = PROJECT_NAME.split(': ');
         $('brandMain').textContent = parts[0];
         $('brandSub').textContent = brandSubText();
@@ -1256,8 +1266,8 @@ const UI = (() => {
         initInstall();
         initServiceWorker();
 
-        Player.onSong(() => { renderNowPlaying(); renderTransport(); queueRender(); renderLyrics(); });
-        Player.onState((why) => { renderTransport(); renderLyrics(); syncCoverVideo(); if (why === 'error') renderStatus('error'); });
+        Player.onSong(() => { renderNowPlaying(); renderTitle(); renderTransport(); queueRender(); renderLyrics(); });
+        Player.onState((why) => { renderTitle(); renderTransport(); renderLyrics(); syncCoverVideo(); if (why === 'error') renderStatus('error'); });
         Player.onTime(onTime);
         Player.onTime((t) => followLyrics(t));
         Ratings.onChange(() => { Player.reconsider(); renderNowRating(); queueRender(); });

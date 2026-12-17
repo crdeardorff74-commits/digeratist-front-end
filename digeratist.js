@@ -207,6 +207,7 @@ const UI = (() => {
             ? fullUrl(full, '.mp4') : null;
         if (!url) {
             if (vid.dataset.src) {
+                dropOldCoverVideos();
                 vid.hidden = true;
                 vid.pause();
                 delete vid.dataset.src;
@@ -215,6 +216,7 @@ const UI = (() => {
             return;
         }
         if (vid.dataset.src !== url) {
+            dropOldCoverVideos();
             vid.hidden = true;            // the still until this one plays
             vid.dataset.src = url;
             vid.pause();
@@ -248,7 +250,10 @@ const UI = (() => {
     // view it froze until a later frame (Ryan, 2026-12-14, after going in and
     // out of the editor; the same freeze as coming back from the background,
     // v0.62). So it's paused meanwhile and picked up from the same frame.
-    function coverOutOfSight() { return document.body.classList.contains('ly-editing'); }
+    // The same when the blogs take the player's place on a phone.
+    function coverOutOfSight() {
+        return document.body.classList.contains('ly-editing') || !$('coverWrap').getClientRects().length;
+    }
     function coverBackInSight() {
         const vid = $('coverVid');
         if (!vid.dataset.src || !vid.getAttribute('src')) return;
@@ -264,51 +269,128 @@ const UI = (() => {
         if (window.ResizeObserver) {
             new ResizeObserver(() => wrap.style.setProperty('--cw', wrap.offsetWidth + 'px')).observe(wrap);
         }
-        const vid = $('coverVid');
-        vid.addEventListener('playing', () => { vid.hidden = false; });
-        vid.addEventListener('error', () => { vid.hidden = true; });
+        wireCoverVideo($('coverVid'));
         // Back from the background, the browser resumes the video only at its
         // next keyframe, and older covers have one per loop: it sat frozen
         // for up to a loop (Ryan, 2026-12-08). Seeking to where it is makes it
         // pick up at once.
         document.addEventListener('visibilitychange', () => {
-            if (document.hidden || !vid.dataset.src || vid.paused) return;
-            try { vid.currentTime = vid.currentTime; } catch (e) { /* not ready */ }
+            // One the browser paused meanwhile is started again too.
+            if (!document.hidden) coverBackInSight();
         });
         reducedMotion.addEventListener && reducedMotion.addEventListener('change', () => renderCoverVideo(Player.current()));
-        initCoverVideoWatchdog(vid);
+        setInterval(checkCoverVideo, COVER_CHECK_MS);
     }
 
-    // Even from memory the video could fall into a loop of half-second stalls
-    // ('waiting' at readyState 2, every second or so, for minutes; Ryan's
-    // stall log, 2026-12-11, possibly after rewinding the song). The whole
-    // file is in a blob by then, so nothing is short of data: the browser's
-    // video pipeline is stuck. Two stalls within STALL_WINDOW_MS rebuild it:
-    // reload the same blob and carry on from the same frame. At most one
-    // rebuild per RESET_GAP_MS, so a video that truly can't play never
-    // reloads in a loop.
-    function initCoverVideoWatchdog(vid) {
-        const STALL_WINDOW_MS = 5000, RESET_GAP_MS = 8000;
-        let lastStall = 0, lastReset = 0;
+    // Even from memory the video can get stuck: half-second stalls over and
+    // over ('waiting' at readyState 2; Ryan's stall log, 2026-12-11), or one
+    // freeze that never ends. The whole file is in a blob by then, so nothing
+    // is short of data: the browser's video pipeline is stuck. The first
+    // watchdog (v0.78) acted only on two 'waiting' events close together, so a
+    // single long freeze, or one without any event, was never noticed, and it
+    // reloaded the same element (Ryan, 2026-12-17: freezing again). This one
+    // watches for frames actually arriving, and swaps in a new <video>.
+    const COVER_CHECK_MS = 500;
+    const COVER_FROZEN_MS = 1500;         // no new frame for this long: frozen
+    const COVER_START_MS = 4000;          // the same, for one yet to start
+    const COVER_STALL_PAIR_MS = 5000;     // two stalls this close: stuck too
+    const COVER_REBUILD_GAP_MS = 8000;    // doubles while rebuilds don't help
+    const COVER_REBUILD_GAP_MAX_MS = 60000;
+    let coverFrameAt = 0, coverCheckedAt = 0, coverWasOut = false;
+    let coverStallAt = 0, coverStuck = false;
+    let coverRebuiltAt = 0, coverRebuildGap = COVER_REBUILD_GAP_MS;
+
+    function wireCoverVideo(vid) {
+        const mine = () => vid === $('coverVid');
+        const frame = () => { if (mine()) coverFrameAt = performance.now(); };
+        vid.addEventListener('playing', () => {
+            if (!mine()) return;
+            vid.hidden = false;
+            dropOldCoverVideos();
+        });
+        vid.addEventListener('error', () => { if (mine()) vid.hidden = true; });
+        vid.addEventListener('loadstart', () => { if (mine()) { frame(); coverStuck = false; } });
         vid.addEventListener('waiting', () => {
-            const src = vid.getAttribute('src') || '';
-            if (!src.startsWith('blob:') || document.hidden || vid.paused) return;
-            const now = Date.now();
-            const repeat = now - lastStall < STALL_WINDOW_MS;
-            lastStall = now;
-            if (!repeat || now - lastReset < RESET_GAP_MS) return;
-            lastReset = now;
-            lastStall = 0;
-            const t = vid.currentTime;
-            console.info('cover video: rebuilt after repeated stalls at', t.toFixed(2) + 's');
-            vid.load();                       // a fresh pipeline, same blob
-            const resume = () => {
-                vid.removeEventListener('loadedmetadata', resume);
-                if (vid.getAttribute('src') !== src) return;   // the song changed meanwhile
-                try { vid.currentTime = t; } catch (e) { /* starts from 0 instead */ }
-                syncCoverVideo();
-            };
-            vid.addEventListener('loadedmetadata', resume);
+            if (!mine() || document.hidden || vid.paused) return;
+            const now = performance.now();
+            if (coverStallAt && now - coverStallAt < COVER_STALL_PAIR_MS) coverStuck = true;
+            coverStallAt = now;
+        });
+        if (vid.requestVideoFrameCallback) {
+            const next = () => { if (!mine()) return; frame(); vid.requestVideoFrameCallback(next); };
+            vid.requestVideoFrameCallback(next);
+        } else {
+            let last = -1;
+            vid.addEventListener('timeupdate', () => {
+                if (vid.currentTime !== last) { last = vid.currentTime; frame(); }
+            });
+        }
+    }
+
+    function checkCoverVideo() {
+        const vid = $('coverVid');
+        const now = performance.now();
+        // This timer itself ran late (computer asleep, page busy): start afresh.
+        if (now - coverCheckedAt > COVER_CHECK_MS * 3) coverFrameAt = now;
+        coverCheckedAt = now;
+        const src = vid.getAttribute('src') || '';
+        if (document.hidden || !src || vid.error) { coverFrameAt = now; coverStuck = false; return; }
+        if (coverOutOfSight()) {
+            coverWasOut = true;
+            coverFrameAt = now;
+            coverStuck = false;
+            syncCoverVideo();
+            return;
+        }
+        if (coverWasOut) { coverWasOut = false; coverFrameAt = now; coverBackInSight(); return; }
+        // Paused, though nothing here paused it: the browser did.
+        if (vid.paused) { coverFrameAt = now; syncCoverVideo(); return; }
+        // Scrolled out of view, it needn't be drawn.
+        const box = $('coverWrap').getBoundingClientRect();
+        if (box.bottom <= 0 || box.top >= innerHeight) { coverFrameAt = now; return; }
+        const still = now - coverFrameAt;
+        if (!coverStuck && still < (vid.hidden ? COVER_START_MS : COVER_FROZEN_MS)) return;
+        // Streamed (the fetch failed), it may really be waiting for data.
+        if (!src.startsWith('blob:')) { coverStuck = false; return; }
+        if (coverRebuiltAt && now - coverRebuiltAt < coverRebuildGap) return;
+        // Frozen again within a minute of its last rebuild: wait longer each time.
+        coverRebuildGap = coverRebuiltAt && now - coverRebuiltAt < COVER_REBUILD_GAP_MAX_MS
+            ? Math.min(coverRebuildGap * 2, COVER_REBUILD_GAP_MAX_MS) : COVER_REBUILD_GAP_MS;
+        coverRebuiltAt = now;
+        console.info(`cover video: rebuilt (${coverStuck ? 'repeated stalls' : 'no frame for ' + Math.round(still) + ' ms'})`
+            + ` at ${vid.currentTime.toFixed(2)}s, readyState ${vid.readyState}, ${vid.dataset.src}`);
+        rebuildCoverVideo(vid, src);
+    }
+
+    /** A new <video> on the same blob, from the same frame. The stuck one stays
+     *  underneath, showing its last frame, until the new one plays. */
+    function rebuildCoverVideo(old, src) {
+        dropOldCoverVideos();
+        const vid = old.cloneNode(false);
+        const t = old.currentTime;
+        old.removeAttribute('id');
+        old.pause();
+        vid.hidden = true;
+        vid.muted = true;                 // a clone isn't reliably muted, and only muted may autoplay
+        old.after(vid);
+        coverStuck = false;
+        coverStallAt = 0;
+        coverFrameAt = performance.now();
+        wireCoverVideo(vid);
+        vid.addEventListener('loadedmetadata', () => {
+            if (vid.getAttribute('src') !== src) return;   // the song changed meanwhile
+            try { vid.currentTime = t; } catch (e) { /* starts from 0 instead */ }
+            syncCoverVideo();
+        }, { once: true });
+        vid.load();
+    }
+
+    /** Stuck videos that were replaced: emptied first, so they let go of their decoder. */
+    function dropOldCoverVideos() {
+        document.querySelectorAll('#coverWrap .cover-vid:not(#coverVid)').forEach((v) => {
+            v.removeAttribute('src');
+            v.load();
+            v.remove();
         });
     }
 

@@ -763,11 +763,13 @@ const UI = (() => {
     }
     // The tab (or app window) is named after the song while one plays, in
     // either view, and goes back to the app's name on pause (Ryan,
-    // 2026-12-17). The song comes first: a narrow tab cuts off the end.
+    // 2026-12-17). In a tab the song comes first, as a narrow tab cuts off
+    // the end. The installed app has to start with the app's own name: Chrome
+    // shows nothing but that name for any title that doesn't.
     function renderTitle() {
         const brand = PROJECT_NAME.split(': ')[0];
         const song = Player.isPlaying() && Player.current();
-        const title = song ? `${song.label} — ${brand}`
+        const title = song ? (matchMedia('(display-mode: standalone)').matches ? `${PROJECT_NAME} — ${song.label}` : `${song.label} — ${brand}`)
             : view === 'blogs' ? `${brand}: ${AppConfig.BLOGS_SUBTITLE}` : PROJECT_NAME;
         if (document.title !== title) document.title = title;
     }

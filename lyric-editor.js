@@ -10,10 +10,11 @@
  * The editor takes the cover's place: every lyric line with a chip per word
  * showing when it starts. Tap a word, then nudge it (buttons, or the arrow
  * keys), or set it to the playing time (Now), and Replay from just before it.
- * A nudge carries the rest of the line with it, same spacing (Ryan,
- * 2026-12-17: a whole line was way early, and its last word couldn't be
- * moved alone: Lyrics.wordTimes pulls a word more than 4 s after the one
- * before back to it). Fix a line from its first word.
+ * With Shift held, a nudge carries the rest of the line with it, same
+ * spacing (Ryan, 2026-12-17: a whole line was way early, and its last word
+ * couldn't be moved alone: Lyrics.wordTimes pulls a word more than 4 s after
+ * the one before back to it; then, only with Shift). Shift+arrow is also the
+ * big step; Shift+click on a nudge button carries at that button's step.
  * Playing again after a pause starts at the selected word (Ryan, 2026-12-13:
  * fix one, pick one a few back, press play to watch them go by). Clicking a
  * word selects it (2026-12-14). Playing, the click also pauses. Paused, it
@@ -450,7 +451,7 @@ const LyricEditor = (() => {
         renderList();
         changed();
     }
-    function nudge(d) { const v = selTime(); setTime((v == null ? Player.time().t : v) + d, false, v != null); }
+    function nudge(d, carry) { const v = selTime(); setTime((v == null ? Player.time().t : v) + d, false, !!carry && v != null); }
     function replay() {
         const v = selTime();
         Player.seek(Math.max(0, (v == null ? Player.time().t : v) - REPLAY_LEAD_S));
@@ -486,10 +487,10 @@ const LyricEditor = (() => {
             else if (act === 'back') Player.seek(Math.max(0, Player.time().t - BACK_S));
             else if (act === 'now') setTime(Player.time().t, true);
             else if (act === 'replay') replay();
-            else if (act === 'n-big') nudge(-BIG_STEP_S);
-            else if (act === 'n-small') nudge(-STEP_S);
-            else if (act === 'p-small') nudge(STEP_S);
-            else if (act === 'p-big') nudge(BIG_STEP_S);
+            else if (act === 'n-big') nudge(-BIG_STEP_S, e.shiftKey);
+            else if (act === 'n-small') nudge(-STEP_S, e.shiftKey);
+            else if (act === 'p-small') nudge(STEP_S, e.shiftKey);
+            else if (act === 'p-big') nudge(BIG_STEP_S, e.shiftKey);
         });
         const holdOn = () => { hold = Date.now() + HOLD_MS; };
         panel.addEventListener('wheel', holdOn, { passive: true });
@@ -502,8 +503,8 @@ const LyricEditor = (() => {
             if (tg && (tg.tagName === 'INPUT' && tg.type !== 'range' || tg.tagName === 'TEXTAREA' || tg.isContentEditable)) return;
             let fn = null;
             if (e.key === ' ' && tg && tg.closest && tg.closest('#lyEdit')) fn = () => Player.toggle();
-            else if (sel && e.key === 'ArrowLeft') fn = () => nudge(e.shiftKey ? -BIG_STEP_S : -STEP_S);
-            else if (sel && e.key === 'ArrowRight') fn = () => nudge(e.shiftKey ? BIG_STEP_S : STEP_S);
+            else if (sel && e.key === 'ArrowLeft') fn = () => nudge(e.shiftKey ? -BIG_STEP_S : -STEP_S, e.shiftKey);
+            else if (sel && e.key === 'ArrowRight') fn = () => nudge(e.shiftKey ? BIG_STEP_S : STEP_S, e.shiftKey);
             else if (sel && e.key === 'ArrowUp') fn = () => step(-1);
             else if (sel && e.key === 'ArrowDown') fn = () => step(1);
             else if (sel && (e.key === 'n' || e.key === 'N')) fn = tap;

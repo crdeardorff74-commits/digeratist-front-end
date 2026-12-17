@@ -10,6 +10,10 @@
  * The editor takes the cover's place: every lyric line with a chip per word
  * showing when it starts. Tap a word, then nudge it (buttons, or the arrow
  * keys), or set it to the playing time (Now), and Replay from just before it.
+ * A nudge carries the rest of the line with it, same spacing (Ryan,
+ * 2026-12-17: a whole line was way early, and its last word couldn't be
+ * moved alone: Lyrics.wordTimes pulls a word more than 4 s after the one
+ * before back to it). Fix a line from its first word.
  * Playing again after a pause starts at the selected word (Ryan, 2026-12-13:
  * fix one, pick one a few back, press play to watch them go by). Clicking a
  * word selects it (2026-12-14). Playing, the click also pauses. Paused, it
@@ -365,8 +369,9 @@ const LyricEditor = (() => {
      * now: v is where the word was just heard (N, the Now button), so it wins
      * (Ryan, 2026-12-16: Fallin' Apart's words were parked too early and held
      * every tap back). Words on the line it passes become estimates around it.
+     * carry: the line's later words move by as much as this one (a nudge).
      */
-    function writeBack(raw, line, k, v, est, now) {
+    function writeBack(raw, line, k, v, est, now, carry) {
         est = est || new Set();
         const ws = split(line);
         if (!(k >= 0 && ws.length && line.src && line.src.length === ws.length)) {
@@ -383,6 +388,9 @@ const LyricEditor = (() => {
             w = ws.map((_, j) => (j === 0 && line.t != null ? line.t : null));
             ws.forEach((_, j) => { if (w[j] == null) est.add(id(j)); });
         }
+        // A nudge: the later words go along, so they don't hold it back.
+        const was = carry ? w[k] : null;
+        carry = was != null;
         if (now) {
             ws.forEach((_, j) => {
                 if (w[j] == null || j === k) return;
@@ -393,10 +401,11 @@ const LyricEditor = (() => {
         let a = k - 1; while (a >= 0 && !fixed(a)) a--;
         let b = k + 1; while (b < w.length && !fixed(b)) b++;
         let lo = a >= 0 ? w[a] + (k - a) * MIN_GAP_S : 0;
-        let hi = b < w.length ? w[b] - (b - k) * MIN_GAP_S : Infinity;
+        let hi = b < w.length && !carry ? w[b] - (b - k) * MIN_GAP_S : Infinity;
         if (lo > hi) lo = hi = w[a] + (w[b] - w[a]) * (k - a) / (b - a);
         w[k] = round(Math.min(Math.max(v, lo), hi));
         est.delete(id(k));
+        if (carry) for (let j = k + 1; j < w.length; j++) if (w[j] != null) w[j] = round(w[j] + w[k] - was);
         // Estimated words before it: evenly from the timed word before, or
         // a step apart (closer, near the song's start).
         if (k - a > 1) {
@@ -431,9 +440,9 @@ const LyricEditor = (() => {
         }
     }
 
-    function setTime(v, now) {
+    function setTime(v, now, carry) {
         if (!sel || !isFinite(v)) return;
-        writeBack(raw, lines[sel.l], sel.k, v, est, now);
+        writeBack(raw, lines[sel.l], sel.k, v, est, now, carry);
         lines = Lyrics.tidy(clone(raw));
         dirty = true;
         Lyrics.put(key, Lyrics.tidy(clone(raw)));
@@ -441,7 +450,7 @@ const LyricEditor = (() => {
         renderList();
         changed();
     }
-    function nudge(d) { const v = selTime(); setTime((v == null ? Player.time().t : v) + d); }
+    function nudge(d) { const v = selTime(); setTime((v == null ? Player.time().t : v) + d, false, v != null); }
     function replay() {
         const v = selTime();
         Player.seek(Math.max(0, (v == null ? Player.time().t : v) - REPLAY_LEAD_S));

@@ -1177,7 +1177,23 @@ const UI = (() => {
     // it waits for a tap on the toast, so an update never cuts a song off.
     function initServiceWorker() {
         if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
-        let handled = false;
+        let handled = false, registration = null;
+        // The toast can wait for hours, and another version can come out
+        // meanwhile: reloading then only got the one the toast was for (Ryan,
+        // 2026-12-17). So a tap first fetches whatever is newest, if it comes
+        // within NEWEST_WAIT_MS.
+        const NEWEST_WAIT_MS = 4000;
+        const newest = async () => {
+            if (!registration) return;
+            await registration.update();
+            const sw = registration.installing || registration.waiting;
+            if (!sw) return;
+            await new Promise((done) => {
+                const look = () => { if (sw.state === 'activated' || sw.state === 'redundant') done(); };
+                sw.addEventListener('statechange', look);
+                look();
+            });
+        };
         const onUpdate = (version) => {
             if (handled || version === PAGE_VERSION) return;
             handled = true;
@@ -1189,7 +1205,9 @@ const UI = (() => {
             }
             toast(I18n.tDevice('update.ready'), 0);
             // Carry the song across the reload: same song, same second.
-            $('toast').onclick = () => {
+            $('toast').onclick = async () => {
+                $('toast').onclick = null;
+                await Promise.race([newest().catch(() => {}), new Promise((done) => setTimeout(done, NEWEST_WAIT_MS))]);
                 try { sessionStorage.setItem(RESUME_KEY, JSON.stringify(Player.snapshot())); } catch (e) {}
                 location.reload();
             };
@@ -1199,6 +1217,7 @@ const UI = (() => {
         });
         window.addEventListener('load', () => {
             navigator.serviceWorker.register('sw.js').then((reg) => {
+                registration = reg;
                 if (reg.active) reg.active.postMessage({ type: 'GET_VERSION' });
                 // Ask for a new sw.js every 30 s while the window is visible,
                 // and at once on coming back to it. A changed one installs and

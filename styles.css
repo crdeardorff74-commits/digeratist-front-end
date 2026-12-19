@@ -272,6 +272,15 @@ svg { width: 1.4em; height: 1.4em; fill: currentColor; display: block; }
     backdrop-filter: blur(1.25rem) saturate(1.2);
     box-shadow: 0 1.5rem 3rem rgba(0, 0, 0, 0.35);
 }
+/* The page's own panels sit on .backdrop, which is already blurred, so they
+   need no blur of their own. With one, the browser redid it only near what
+   had changed: each lyric or video frame left a darker, flickering strip with
+   a hard edge in the panel next door (Ryan, 2026-12-19), and cost GPU time.
+   position / isolation: what backdrop-filter gave them as a side effect. */
+.now, .library, .blogs {
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    position: relative; isolation: isolate;
+}
 
 /* ── Now playing ───────────────────────────────────────────────── */
 .now {
@@ -580,6 +589,8 @@ select option { background: var(--panel-strong); }
         border-radius: 0;
         padding-top: calc(0.9rem + env(safe-area-inset-top));
         background: var(--panel-strong);
+        /* Over the player here, not the backdrop: it keeps the glass. */
+        -webkit-backdrop-filter: blur(1.25rem) saturate(1.2); backdrop-filter: blur(1.25rem) saturate(1.2);
         padding-bottom: calc(1rem + env(safe-area-inset-bottom));
         transform: translateY(105%);
         transition: transform 0.35s var(--ease), visibility 0s linear 0.35s;

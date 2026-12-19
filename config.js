@@ -60,7 +60,7 @@ const GAMES = {
 // own, sees them all. Hidden, not secret: the API still
 // lists them. Matched by name, so renaming it on the admin page shows it
 // again until this is changed too.
-const AUDIENCE_PLAYLISTS = { family: ['fam', 'minda'] };
+const AUDIENCE_PLAYLISTS = { family: ['fam', 'minda', 'allie'] };
 
 // ── Ratings & listening modes ───────────────────────────────────────
 // Every song starts at DEFAULT_RATING. A listening mode of N plays songs

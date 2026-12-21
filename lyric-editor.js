@@ -11,10 +11,13 @@
  * showing when it starts. Tap a word, then nudge it (buttons, or the arrow
  * keys), or set it to the playing time (Now), and Replay from just before it.
  * With Shift held, a nudge carries the rest of the line with it, same
- * spacing (Ryan, 2026-12-17: a whole line was way early, and its last word
- * couldn't be moved alone: Lyrics.wordTimes pulls a word more than 4 s after
- * the one before back to it; then, only with Shift). Shift+arrow is also the
- * big step; Shift+click on a nudge button carries at that button's step.
+ * spacing (Ryan, 2026-12-17: a whole line was way early). Shift+arrow is also
+ * the big step; Shift+click on a nudge button carries at that button's step.
+ * Without Shift one word moves, pushing a neighbour along only once it meets
+ * it (Ryan, 2026-12-21: "Thank" had "you" 0.12 s after it and couldn't move).
+ * An edited line is marked h (by hand), so Lyrics shows its times as they are:
+ * its repair of aligner mistakes used to snap a word more than 4 s after the
+ * one before back to it.
  * Playing again after a pause starts at the selected word (Ryan, 2026-12-13:
  * fix one, pick one a few back, press play to watch them go by). Clicking a
  * word selects it (2026-12-14). Playing, the click also pauses. Paused, it
@@ -363,13 +366,13 @@ const LyricEditor = (() => {
      * Puts time v (seconds) on shown line `line`'s word k (or the whole line,
      * k -1) in the stored lines `raw`. Pure apart from raw and est (a Set of
      * "storedLine:word" whose times are estimates); tested in digeratist/tests.
-     * A word stays between the timed words either side of it, MIN_GAP_S clear
-     * of each word between (spread evenly, when they're closer than that).
-     * Estimated words don't hold it back: the ones between it and the next
-     * timed word either side are spread out again around it.
+     * The word always lands on v (or as near the song's start as the words
+     * before it allow). A timed word it meets is pushed along, MIN_GAP_S clear;
+     * estimated words between it and the next timed one either side are
+     * spread out again around it.
      * now: v is where the word was just heard (N, the Now button), so it wins
      * (Ryan, 2026-12-16: Fallin' Apart's words were parked too early and held
-     * every tap back). Words on the line it passes become estimates around it.
+     * every tap back). Words on the line it meets become estimates around it.
      * carry: the line's later words move by as much as this one (a nudge).
      */
     function writeBack(raw, line, k, v, est, now, carry) {
@@ -378,6 +381,7 @@ const LyricEditor = (() => {
         if (!(k >= 0 && ws.length && line.src && line.src.length === ws.length)) {
             const r = raw[line.srcLine];
             r.t = round(Math.max(0, v));
+            r.h = 1;
             delete r.w;   // no word times to keep in step
             return;
         }
@@ -389,24 +393,24 @@ const LyricEditor = (() => {
             w = ws.map((_, j) => (j === 0 && line.t != null ? line.t : null));
             ws.forEach((_, j) => { if (w[j] == null) est.add(id(j)); });
         }
-        // A nudge: the later words go along, so they don't hold it back.
-        const was = carry ? w[k] : null;
-        carry = was != null;
-        if (now) {
-            ws.forEach((_, j) => {
-                if (w[j] == null || j === k) return;
-                if (j > k ? w[j] < v + (j - k) * MIN_GAP_S : w[j] > v - (k - j) * MIN_GAP_S) est.add(id(j));
-            });
+        // Room before it for the timed words it would push below zero.
+        const pushes = !now && w.some((x, j) => j < k && x != null && !est.has(id(j)));
+        v = round(Math.max(v, pushes ? k * MIN_GAP_S : 0));
+        if (carry && w[k] != null) {
+            const d = v - w[k];
+            for (let j = k + 1; j < w.length; j++) if (w[j] != null) w[j] = round(w[j] + d);
         }
+        ws.forEach((_, j) => {
+            if (w[j] == null || j === k) return;
+            const edge = v + (j - k) * MIN_GAP_S;      // as near as word j may be
+            if (j > k ? w[j] >= edge : w[j] <= edge) return;
+            if (now) est.add(id(j)); else w[j] = round(edge);
+        });
         const fixed = (j) => w[j] != null && !est.has(id(j));
         let a = k - 1; while (a >= 0 && !fixed(a)) a--;
         let b = k + 1; while (b < w.length && !fixed(b)) b++;
-        let lo = a >= 0 ? w[a] + (k - a) * MIN_GAP_S : 0;
-        let hi = b < w.length && !carry ? w[b] - (b - k) * MIN_GAP_S : Infinity;
-        if (lo > hi) lo = hi = w[a] + (w[b] - w[a]) * (k - a) / (b - a);
-        w[k] = round(Math.min(Math.max(v, lo), hi));
+        w[k] = v;
         est.delete(id(k));
-        if (carry) for (let j = k + 1; j < w.length; j++) if (w[j] != null) w[j] = round(w[j] + w[k] - was);
         // Estimated words before it: evenly from the timed word before, or
         // a step apart (closer, near the song's start).
         if (k - a > 1) {
@@ -438,6 +442,7 @@ const LyricEditor = (() => {
                 if (!set.has(j)) r.w[j] = j > 0 ? r.w[j - 1] : first;
             }
             r.t = r.w[0];
+            r.h = 1;
         }
     }
 

@@ -77,7 +77,9 @@ const Lyrics = (() => {
             // and wrote...", Ryan 2026-12-11; 19 lines). With two or more words
             // after it to go by, it moves up to just before the second word,
             // and the line's time with it. (A late word is handled in wordTimes.)
-            if (hasW && w.length >= 3 && w[1] - w[0] > WORD_GAP_MAX_S) {
+            // Not on a line timed by hand (h, from the timing editor): there a
+            // long gap is meant (Ryan, 2026-12-21: words snapped back).
+            if (hasW && !l.h && w.length >= 3 && w[1] - w[0] > WORD_GAP_MAX_S) {
                 w[0] = w[1] - Math.min(Math.max(w[2] - w[1], MIN_WORD_S), WORD_STEP_S);
             }
             const n = { x: xs.join(' ') };
@@ -87,6 +89,7 @@ const Lyrics = (() => {
             if (l.t != null) {
                 n.t = hasW ? w[0] : l.t;
                 if (hasW) n.w = w;
+                if (l.h) n.h = 1;
             }
             const prev = out[out.length - 1];
             const q = n.x.match(CLOSE_QUOTE);
@@ -97,6 +100,7 @@ const Lyrics = (() => {
                     prev.src = prev.src.concat(n.src.slice(1));
                     if (prev.w && n.w) prev.w = prev.w.concat(n.w.slice(1));
                     else delete prev.w;
+                    if (!n.h) delete prev.h;
                 }
                 if (prev.t == null && n.t != null) prev.t = n.t;
                 continue;
@@ -140,7 +144,7 @@ const Lyrics = (() => {
         for (let i = 0; i < lines.length; i++) {
             const l = lines[i];
             if (!l.x || l.t == null) continue;
-            if (prev >= 0 && l.t - lines[prev].t < CRAM_S) out.add(prev);
+            if (prev >= 0 && !lines[prev].h && l.t - lines[prev].t < CRAM_S) out.add(prev);
             prev = i;
         }
         Object.defineProperty(lines, '_cram', { value: out });
@@ -168,7 +172,8 @@ const Lyrics = (() => {
 
     /**
      * The line's word start times with stranded words pulled back (see
-     * WORD_GAP_MAX_S), or null. Kept on the line so it's worked out once.
+     * WORD_GAP_MAX_S; not on a line timed by hand, h), or null. Kept on the
+     * line so it's worked out once.
      */
     function wordTimes(line) {
         if (!line || !Array.isArray(line.w)) return null;
@@ -182,7 +187,7 @@ const Lyrics = (() => {
         gaps.sort((a, b) => a - b);
         const step = gaps.length ? gaps[gaps.length >> 1] : WORD_STEP_S;
         for (let i = 1; i < w.length; i++) {
-            if (w[i] - w[i - 1] > WORD_GAP_MAX_S) w[i] = w[i - 1] + step;
+            if (!line.h && w[i] - w[i - 1] > WORD_GAP_MAX_S) w[i] = w[i - 1] + step;
         }
         // Words the aligner started at (almost) the same moment never lit: the
         // highlight went straight past them ("Her" in "(In Her hands)", Ryan
